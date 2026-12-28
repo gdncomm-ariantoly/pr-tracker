@@ -229,7 +229,7 @@ export function handle(request, root = ROOT, cacheFile = CACHE) {
   if (request?.type === 'judge') return judge(request)
   const reason = (/** @type {unknown} */ error) => ({ ok: false, error: error instanceof Error ? error.message : String(error) })
   if (request?.type === 'claude') return launchClaude(request).catch(reason)
-  if (request?.type === 'sessions-list') return { ok: true, sessions: listSessions() }
+  if (request?.type === 'sessions-list') return { ok: true, sessions: listSessions(undefined, undefined, undefined, request.hidden) }
   if (request?.type === 'resume') return resumeSession(request.sessionId).catch(reason)
   if (request?.type !== 'sessions' || !Array.isArray(request.prs)) return { ok: false, error: 'unknown request' }
   /** @type {Record<string, import('./scan.mjs').FileIndex>} */

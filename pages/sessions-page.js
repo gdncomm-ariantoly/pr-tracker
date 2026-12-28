@@ -7,6 +7,17 @@ const filter = /** @type {HTMLInputElement} */ ($('filter'))
 /** @type {ReturnType<import('../native/sessions.mjs').listSessions>} */
 let sessions = []
 
+/** Archived here only: the Claude app's own records are not touched. Storage key `archivedSessions`. */
+async function archived() {
+  return /** @type {string[]} */ ((await chrome.storage.local.get('archivedSessions')).archivedSessions ?? [])
+}
+
+/** @param {string[]} ids */
+async function setArchived(ids) {
+  await chrome.storage.local.set({ archivedSessions: ids.slice(-1000) })
+  await load()
+}
+
 function fail(/** @type {unknown} */ error) {
   $('error').hidden = false
   $('error').textContent = error instanceof Error ? error.message : String(error)
@@ -56,6 +67,8 @@ function paint() {
         button('Resume in Terminal', () => helper({ type: 'resume', sessionId: s.sessionId })),
         ' ',
         button('Copy command', () => navigator.clipboard.writeText(resumeCommand(s.sessionId, s.cwd))),
+        ' ',
+        button('Archive', async () => setArchived([...(await archived()), s.sessionId])),
       )
       return row
     })
@@ -67,7 +80,10 @@ async function load() {
   $('count').textContent = 'Loading…'
   $('error').hidden = true
   try {
-    sessions = (await helper({ type: 'sessions-list' })).sessions
+    const hidden = await archived()
+    $('restore').hidden = !hidden.length
+    $('restore').textContent = `Restore archived (${hidden.length})`
+    sessions = (await helper({ type: 'sessions-list', hidden })).sessions
     paint()
   } catch (error) {
     $('count').textContent = ''
@@ -76,5 +92,6 @@ async function load() {
 }
 
 filter.addEventListener('input', paint)
+$('restore').addEventListener('click', () => void setArchived([]).catch(fail))
 $('refresh').addEventListener('click', () => void load())
 void load()

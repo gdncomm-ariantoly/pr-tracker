@@ -55,3 +55,7 @@ test('leaves out sessions archived in the desktop app and uses its titles', () =
 test('reads no more transcripts than it shows', () => {
   assert.deepEqual(listSessions(projects(), '/nowhere', 1).map((s) => s.sessionId), [B])
 })
+
+test('leaves out sessions archived from the dashboard, still filling the list', () => {
+  assert.deepEqual(listSessions(projects(), '/nowhere', 1, [B]).map((s) => s.sessionId), [A])
+})

@@ -62,14 +62,15 @@ function read(file) {
   }
 }
 
-/** The newest sessions that are not archived. @param {string} [root] @param {string} [desktop] @param {number} [limit] */
-export function listSessions(root = PROJECTS, desktop = DESKTOP, limit = LIMIT) {
+/** The newest sessions archived neither in the Claude app nor on the dashboard (`hidden`). @param {string} [root] @param {string} [desktop] @param {number} [limit] @param {unknown} [hidden] */
+export function listSessions(root = PROJECTS, desktop = DESKTOP, limit = LIMIT, hidden = []) {
+  const skip = new Set(Array.isArray(hidden) ? hidden : [])
   const records = desktopRecords(desktop)
   const out = []
   for (const { sessionId, file } of transcripts(root)) {
     if (out.length >= limit) break
     const record = records.get(sessionId)
-    if (record?.archived) continue
+    if (record?.archived || skip.has(sessionId)) continue
     const e = read(file)
     if (!e?.cwd) continue
     out.push({ sessionId, cwd: e.cwd, title: record?.title || e.title, lastAt: e.lastAt, prs: Object.keys(e.prs) })

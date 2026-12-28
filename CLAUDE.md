@@ -34,7 +34,7 @@ Whenever a change adds, removes or renames a module, command, setting, permissio
 | `pages/tokens.css` | Colour tokens (black theme only) shared by `app.css` and `popup.css` |
 | `pages/markdown.js` | Renders GitHub `bodyHTML` through an allowlist, parsed inert; never trust remote HTML |
 | `pages/nav.js`, `early.js`, `theme.css`, `claude-buttons.js`, `actions.js`, `summary-tiles.js`, `settings-extra.js` | Menu under the app name, black look over `app.css`, Claude buttons (messages to the helper), counts above the list, Claude / Jira settings (storage keys `reviewCommand`, `claudeTarget`, `jira`) |
-| `pages/jira*.{html,js,css}`, `jira-store.js`, `jira-form.js`, `sessions*.{html,js}` | Jira board / backlog / sprint dashboard; saved Claude Code sessions |
+| `pages/jira*.{html,js,css}`, `jira-store.js`, `jira-form.js`, `sessions*.{html,js}` | Jira board / backlog / sprint dashboard; saved Claude Code sessions (archived ids in storage key `archivedSessions`) |
 | `lib/jira.js`, `jira-links.mjs`, `stats.js`, `summary.js` | Jira REST (GET, `*.atlassian.net` only), ticket–PR links, sprint statistics, "what needs me" counts |
 | `native/launch.mjs`, `sessions.mjs` | Helper messages `claude` (Terminal or desktop link), `sessions-list`, `resume`; prompts are built from checked values only |
 | `native/` | Local native-messaging helper: `host.mjs` (sessions scan; runs `claude -p` with no tools, only after `claude auth status` shows a Team/Enterprise plan or Bedrock/Vertex; Keychain `secret-get/set/delete` via `/usr/bin/security`), `scan.mjs`, `claude-code-hook.mjs`, `install.sh` (writes the gitignored `host-run.sh` launcher and the Chrome host manifest) |

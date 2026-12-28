@@ -723,6 +723,47 @@ async function verify(context, id) {
   })
   check('comment author names are plain text, not avatar circles', leaked.startsWith('rgba(0, 0, 0, 0)') && !leaked.endsWith(' 24px'), leaked)
 
+  // Same for Settings: neither PR content nor the PR menu mark on the way.
+  const trip = await openPage(context, `chrome-extension://${id}/pages/sessions.html`)
+  await trip.page.addInitScript(() => {
+    const watch = () => {
+      if (!location.pathname.endsWith('/app.html')) return
+      for (const node of document.querySelectorAll('.tiles, article.pr, .tabs, .side a[data-nav=pr][aria-current]')) {
+        if (node.checkVisibility({ visibilityProperty: true })) sessionStorage.setItem('saw-pr-settings', node.outerHTML.slice(0, 80))
+      }
+    }
+    new MutationObserver(watch).observe(document, { childList: true, subtree: true, attributes: true })
+  })
+  await trip.page.click('.side a[data-nav=settings]')
+  await trip.page.waitForSelector('#settings-dialog[open]')
+  const seen = await trip.page.evaluate(() => sessionStorage.getItem('saw-pr-settings'))
+  check('Settings opens from another page without showing PR first', seen === null, seen ?? '')
+  await trip.page.close()
+
+  // Archiving on the sessions page, with a stand-in for the helper.
+  const table = await openPage(context, `chrome-extension://${id}/pages/sessions.html`)
+  await table.page.addInitScript(() => {
+    const all = ['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']
+    Object.assign(chrome.permissions, { contains: async () => true })
+    Object.assign(chrome.runtime, {
+      sendNativeMessage: async (/** @type {string} */ _host, /** @type {any} */ request) => ({
+        ok: true,
+        sessions: all.filter((s) => !(request.hidden ?? []).includes(s)).map((s) => ({ sessionId: s, cwd: '/tmp/x', title: s.slice(0, 2), lastAt: '2026-12-01T00:00:00Z', prs: [] })),
+      }),
+    })
+  })
+  await table.page.reload()
+  await table.page.waitForSelector('#rows tr')
+  await table.page.locator('#rows tr', { hasText: '11' }).getByRole('button', { name: 'Archive' }).click()
+  await table.page.waitForFunction(() => document.querySelectorAll('#rows tr').length === 1)
+  await table.page.reload()
+  await table.page.waitForSelector('#rows tr')
+  check('an archived session stays out of the list after a reload', (await table.page.locator('#rows tr').count()) === 1)
+  await table.page.click('#restore')
+  await table.page.waitForFunction(() => document.querySelectorAll('#rows tr').length === 2)
+  check('Restore archived brings it back', await table.page.isHidden('#restore'))
+  await table.page.close()
+
   // My Dashboard: the menu, the Claude buttons and the other two pages.
   await page.click('#tab-toReview')
   check('every PR card has a Code review button', (await page.locator('article.pr >> text=Code review').count()) === (await page.locator('article.pr').count()))
