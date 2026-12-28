@@ -11,9 +11,13 @@ import http from 'node:http'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { handle } from '../native/host.mjs'
+import { jenkinsProxy } from './proxy.mjs'
 import { createStore } from './store.mjs'
 
 export const PORT = 4777
+/** Our own Keychain items, so the extension's tokens are never overwritten or deleted. */
+const KEYCHAIN_SERVICE = 'com.gdncomm.pr-tracker-web'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['pages', 'lib', 'web', 'icons'].map((d) => path.join(ROOT, d) + path.sep)
 const FILES = [path.join(ROOT, 'platform.js')]
@@ -39,6 +43,7 @@ function inject(html, token, file) {
  * @param {{dataFile: string, token: string, routes?: Record<string, (body: any, store: ReturnType<typeof createStore>) => unknown>}} options
  */
 export function createApp({ dataFile, token, routes = {} }) {
+  process.env.PR_TRACKER_KEYCHAIN_SERVICE ||= KEYCHAIN_SERVICE
   const store = createStore(dataFile)
   const api = /** @type {typeof routes} */ ({
     '/api/storage/get': (body) => store.get(body.keys),
@@ -46,6 +51,8 @@ export function createApp({ dataFile, token, routes = {} }) {
       await store.set(body.items)
       return {}
     },
+    '/api/helper': (body) => handle(body),
+    '/api/jenkins': (body) => jenkinsProxy(body),
     ...routes,
   })
 
