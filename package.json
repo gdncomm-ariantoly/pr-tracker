@@ -6,6 +6,7 @@
   "description": "PR Tracker",
   "scripts": {
     "test": "node --test tests/*.test.js",
+    "web": "node web/server.mjs",
     "typecheck": "tsc --noEmit -p jsconfig.json",
     "verify": "node tools/verify-extension.mjs && node tools/verify-jenkins.mjs",
     "verify:headed": "node tools/verify-extension.mjs --headed",

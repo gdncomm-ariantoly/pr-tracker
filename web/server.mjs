@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+/**
+ * PR Tracker as a local web app: serves the extension's own pages and lib/ on
+ * 127.0.0.1 and does what a page cannot. Only this app's own page may call it.
+ */
+import { execFile } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { realpathSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import http from 'node:http'
+import { homedir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createStore } from './store.mjs'
+
+export const PORT = 4777
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const DIRS = ['pages', 'lib', 'web', 'icons'].map((d) => path.join(ROOT, d) + path.sep)
+const FILES = [path.join(ROOT, 'platform.js')]
+const TYPES = /** @type {Record<string, string>} */ ({
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+})
+const MAX_BODY = 8 * 1024 * 1024
+
+/** @param {string} html @param {string} token @param {string} file */
+function inject(html, token, file) {
+  let out = html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta name="app-token" content="${token}">`)
+  if (file !== path.join(ROOT, 'pages', 'app.html')) return out
+  const script = (/** @type {string} */ name) => `<script type="module" src="/web/${name}"></script>`
+  out = out.replace('<script type="module" src="app.js"></script>', `${script('chrome-shim.js')}\n    <script type="module" src="app.js"></script>\n    ${script('background.js')}\n    ${script('review-buttons.js')}`)
+  return out.replace('<span class="spacer"></span>', '<span class="spacer"></span>\n      <a href="/web/jira.html">Jira</a>')
+}
+
+/**
+ * @param {{dataFile: string, token: string, routes?: Record<string, (body: any, store: ReturnType<typeof createStore>) => unknown>}} options
+ */
+export function createApp({ dataFile, token, routes = {} }) {
+  const store = createStore(dataFile)
+  const api = /** @type {typeof routes} */ ({
+    '/api/storage/get': (body) => store.get(body.keys),
+    '/api/storage/set': async (body) => {
+      await store.set(body.items)
+      return {}
+    },
+    ...routes,
+  })
+
+  const server = http.createServer((req, res) => {
+    const send = (/** @type {number} */ status, /** @type {string | Buffer} */ body, type = 'application/json') => {
+      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' })
+      res.end(body)
+    }
+    const json = (/** @type {number} */ status, /** @type {unknown} */ body) => send(status, JSON.stringify(body))
+
+    void (async () => {
+      // A name other than ours means another site, or DNS rebinding.
+      const { port } = /** @type {import('node:net').AddressInfo} */ (server.address())
+      const host = req.headers.host ?? ''
+      if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return json(403, { error: 'foreign host' })
+      if (req.headers.origin && req.headers.origin !== `http://${host}`) return json(403, { error: 'foreign origin' })
+
+      const { pathname } = new URL(req.url ?? '/', `http://${host}`)
+      if (pathname.startsWith('/api/')) {
+        if (req.method !== 'POST' || req.headers['x-app-token'] !== token) return json(403, { error: 'reload the page' })
+        const route = Object.hasOwn(api, pathname) ? api[pathname] : null
+        if (!route) return json(404, { error: 'not found' })
+        /** @type {Buffer[]} */
+        const chunks = []
+        let size = 0
+        for await (const chunk of req) {
+          size += chunk.length
+          if (size > MAX_BODY) return json(413, { error: 'too large' })
+          chunks.push(chunk)
+        }
+        return json(200, await route(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'), store))
+      }
+
+      if (pathname === '/') {
+        res.writeHead(302, { location: '/pages/app.html' })
+        return res.end()
+      }
+      const file = path.join(ROOT, decodeURIComponent(pathname))
+      const type = TYPES[path.extname(file)]
+      if (!type || !(FILES.includes(file) || DIRS.some((d) => file.startsWith(d)))) return json(404, { error: 'not found' })
+      let body
+      try {
+        body = await readFile(file)
+      } catch {
+        return json(404, { error: 'not found' })
+      }
+      return send(200, path.extname(file) === '.html' ? inject(body.toString('utf8'), token, file) : body, type)
+    })().catch((error) => {
+      const status = typeof error?.status === 'number' ? error.status : 500
+      json(status, { error: error instanceof Error ? error.message : String(error) })
+    })
+  })
+  return server
+}
+
+function isMain() {
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1] ?? '')
+  } catch {
+    return false
+  }
+}
+
+if (isMain()) {
+  const server = createApp({ dataFile: path.join(homedir(), '.pr-tracker-web', 'data.json'), token: randomBytes(32).toString('hex') })
+  server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
+    console.error(error.code === 'EADDRINUSE' ? `port ${PORT} is in use (is PR Tracker already running?)` : error.message)
+    process.exit(1)
+  })
+  server.listen(PORT, '127.0.0.1', () => {
+    const url = `http://127.0.0.1:${PORT}/`
+    console.log(`PR Tracker: ${url}  (Ctrl+C to stop)`)
+    execFile('open', [url], () => {})
+  })
+}
