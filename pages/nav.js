@@ -46,13 +46,16 @@ function start() {
   }
   // Coming from another page: don't show the PR list on the way to Settings.
   if (location.hash === '#settings') document.body.classList.add('view-settings')
+  // Likewise OrgSignals: nothing of the PR view until the dashboard has painted the scorecard.
+  const wanted = location.hash === '#orgsignals' ? 'signals' : ''
+  if (wanted) document.body.classList.add('view-signals')
   document.body.prepend(nav)
 
   const click = (/** @type {string} */ id) => document.getElementById(id)?.click()
   const selected = () => document.querySelector('[role=tab][aria-selected=true]')?.id.replace('tab-', '') ?? ''
   const mark = () => {
     const settings = document.querySelector('#settings-dialog[open]')
-    const active = settings ? 'settings' : activeItem(location.pathname, selected())
+    const active = settings ? 'settings' : activeItem(location.pathname, document.documentElement.dataset.ready ? selected() : wanted || selected())
     for (const a of links) a.toggleAttribute('aria-current', a.dataset.nav === active)
     document.body.classList.toggle('view-signals', active === 'orgsignals')
     // Only the dashboard knows the score; other pages repeat what it last showed, so nothing moves.

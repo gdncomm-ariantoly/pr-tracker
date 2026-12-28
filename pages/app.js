@@ -79,6 +79,9 @@ try {
 } catch {
   // per-viewer convenience only
 }
+// A menu link from another page says which view to open: start there, not on the remembered one.
+if (location.hash === '#orgsignals') state.tab = 'signals'
+if (location.hash === '#pr' && state.tab === 'signals') state.tab = 'toReview'
 
 function remember() {
   try {

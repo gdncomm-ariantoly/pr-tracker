@@ -694,6 +694,27 @@ async function verify(context, id) {
   await page.waitForSelector('.inbox', { state: 'visible', timeout: 3000 }).catch(() => {})
   check('and PR brings both back', (await page.isVisible('.tiles')) && (await page.isVisible('.inbox')))
 
+  // Coming from another page, OrgSignals must not pass through the PR list.
+  const hop = await openPage(context, `chrome-extension://${id}/pages/jira.html`)
+  await hop.page.addInitScript(() => {
+    const watch = () => {
+      for (const node of document.querySelectorAll('.tiles, article.pr')) {
+        if (node.checkVisibility({ visibilityProperty: true })) sessionStorage.setItem('saw-pr', node.className)
+      }
+      requestAnimationFrame(watch)
+    }
+    new MutationObserver(watch).observe(document, { childList: true, subtree: true })
+  })
+  await hop.page.click('.side a[data-nav=pr]')
+  await hop.page.waitForSelector('html[data-ready]')
+  await hop.page.click('.side a[data-nav=jira]')
+  await hop.page.waitForSelector('#jira-setup')
+  await hop.page.evaluate(() => sessionStorage.removeItem('saw-pr'))
+  await hop.page.click('.side a[data-nav=orgsignals]')
+  await hop.page.waitForSelector('#sprint .sprint-cat')
+  check('OrgSignals opens from another page without showing PRs first', (await hop.page.evaluate(() => sessionStorage.getItem('saw-pr'))) === null, (await hop.page.evaluate(() => sessionStorage.getItem('saw-pr'))) ?? '')
+  await hop.page.close()
+
   // My Dashboard: the menu, the Claude buttons and the other two pages.
   await page.click('#tab-toReview')
   check('every PR card has a Code review button', (await page.locator('article.pr >> text=Code review').count()) === (await page.locator('article.pr').count()))

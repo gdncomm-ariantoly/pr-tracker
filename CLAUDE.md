@@ -33,7 +33,7 @@ Whenever a change adds, removes or renames a module, command, setting, permissio
 | `pages/popup.html`, `popup.js`, `popup.css` | Toolbar pop-up (`action.default_popup`; fixed 400×540 document, since Chrome sizes a pop-up to its content, and only the list scrolls): compact To review / My PRs from the stored snapshot, rows link to GitHub, ↻ and Open full page go through the worker; no token yet: opens the full page |
 | `pages/tokens.css` | Colour tokens (black theme only) shared by `app.css` and `popup.css` |
 | `pages/markdown.js` | Renders GitHub `bodyHTML` through an allowlist, parsed inert; never trust remote HTML |
-| `pages/nav.js`, `theme.css`, `claude-buttons.js`, `actions.js`, `summary-tiles.js`, `settings-extra.js` | Menu under the app name, black look over `app.css`, Claude buttons (messages to the helper), counts above the list, Claude / Jira settings (storage keys `reviewCommand`, `claudeTarget`, `jira`) |
+| `pages/nav.js`, `early.js`, `theme.css`, `claude-buttons.js`, `actions.js`, `summary-tiles.js`, `settings-extra.js` | Menu under the app name, black look over `app.css`, Claude buttons (messages to the helper), counts above the list, Claude / Jira settings (storage keys `reviewCommand`, `claudeTarget`, `jira`) |
 | `pages/jira*.{html,js,css}`, `jira-store.js`, `jira-form.js`, `sessions*.{html,js}` | Jira board / backlog / sprint dashboard; saved Claude Code sessions |
 | `lib/jira.js`, `jira-links.mjs`, `stats.js`, `summary.js` | Jira REST (GET, `*.atlassian.net` only), ticket–PR links, sprint statistics, "what needs me" counts |
 | `native/launch.mjs`, `sessions.mjs` | Helper messages `claude` (Terminal or desktop link), `sessions-list`, `resume`; prompts are built from checked values only |

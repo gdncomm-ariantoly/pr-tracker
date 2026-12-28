@@ -77,6 +77,7 @@ body.jira header button, body.jira header input { color: var(--fg); background: 
 
 /* OrgSignals: the scorecard alone, without PR counts or updates */
 body.view-signals .tiles, body.view-signals .inbox { display: none !important; }
+html.to-other:not([data-ready]) .layout, html.to-other:not([data-ready]) .bar { visibility: hidden; }
 body.view-signals .layout { grid-template-columns: minmax(0, 1fr); }
 
 /* settings: a page, not a pop-up */
