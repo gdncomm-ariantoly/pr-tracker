@@ -118,6 +118,21 @@ Clicking a notification opens that comment on GitHub. More than 4 updates at onc
 
 ![screenshot](docs/screenshot.png)
 
+## Web app (no extension)
+
+The same dashboard as a local page, plus Claude reviews and a Jira page.
+
+```sh
+npm run web      # http://127.0.0.1:4777, Ctrl+C to stop
+```
+
+- **Settings:** enter the GitHub (and Jenkins) token again; the web app keeps its own, in `~/.pr-tracker-web/data.json` or Keychain service `com.gdncomm.pr-tracker-web`.
+- **Review in Terminal** runs `claude "/growth-review:code-review <PR url>"` in your clone under `~/Repository` (else `~/.pr-tracker-web/reviews`). The session is a normal one: `claude --resume`, or `/desktop` to move it to the desktop app.
+- **Open in Claude app** pre-fills the same prompt in the desktop app; you confirm the folder and send it.
+- **Review command** (Settings) changes what is sent; `{url}` is the PR.
+- **Jira** lists all open tickets assigned to you. Start the app from a shell with `JIRA_URL`, `JIRA_USER` and `JIRA_TOKEN` set.
+- Refresh and notifications run only while a tab is open. macOS only.
+
 ## Install
 
 > **Full step-by-step guide:** [`docs/install.html`](docs/install.html) walks through every step below in more detail, with screenshots, troubleshooting (empty lists, SAML, 401, missing builds, notifications) and what each permission is for. Open the built copy in a browser: run `npm run dist`, then open `dist/install.html` (it sits next to the zip, ready to share). GitHub shows the `.html` file as source, not as a page.

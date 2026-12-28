@@ -8,7 +8,7 @@
     "test": "node --test tests/*.test.js",
     "web": "node web/server.mjs",
     "typecheck": "tsc --noEmit -p jsconfig.json",
-    "verify": "node tools/verify-extension.mjs && node tools/verify-jenkins.mjs",
+    "verify": "node tools/verify-extension.mjs && node tools/verify-jenkins.mjs && node tools/verify-web.mjs",
     "verify:headed": "node tools/verify-extension.mjs --headed",
     "package": "sh tools/package-extension.sh .",
     "dist": "sh tools/make-dist.sh"

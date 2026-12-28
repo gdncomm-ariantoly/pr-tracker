@@ -33,6 +33,7 @@ Whenever a change adds, removes or renames a module, command, setting, permissio
 | `pages/popup.html`, `popup.js`, `popup.css` | Toolbar pop-up (`action.default_popup`; fixed 400×540 document, since Chrome sizes a pop-up to its content, and only the list scrolls): compact To review / My PRs from the stored snapshot, rows link to GitHub, ↻ and Open full page go through the worker; no token yet: opens the full page |
 | `pages/tokens.css` | Colour tokens (light/dark) shared by `app.css` and `popup.css` |
 | `pages/markdown.js` | Renders GitHub `bodyHTML` through an allowlist, parsed inert; never trust remote HTML |
+| `web/` | Local web app (`npm run web`, 127.0.0.1:4777) reusing `pages/` and `lib/`: `server.mjs` (static + API, Host/Origin/token guard), `store.mjs` (storage file `~/.pr-tracker-web/data.json`, adds key `reviewCommand`), `chrome-shim.js` (the `chrome.*` calls the page uses), `background.js` (service-worker duties in one tab), `proxy.mjs` (Jenkins), `review.mjs` + `review-buttons.js`, `jira.mjs` + `jira*.{html,js,css}`. A new `chrome.*` call in `pages/` needs adding to the shim. Keychain service `com.gdncomm.pr-tracker-web` |
 | `native/` | Local native-messaging helper: `host.mjs` (sessions scan; runs `claude -p` with no tools, only after `claude auth status` shows a Team/Enterprise plan or Bedrock/Vertex; Keychain `secret-get/set/delete` via `/usr/bin/security`), `scan.mjs`, `claude-code-hook.mjs`, `install.sh` (writes the gitignored `host-run.sh` launcher and the Chrome host manifest) |
 | `tests/` | `node --test` unit tests, `tests/fixtures/` sample GraphQL data |
 | `tools/` | Browser verification (Playwright), packaging, icon and screenshot generation; `tools/fixture.mjs` replays the sample data with its dates moved to today so it never goes Stale |
@@ -50,7 +51,8 @@ Whenever a change adds, removes or renames a module, command, setting, permissio
 ```sh
 npm test                        # unit tests, no browser
 npm run typecheck               # tsc --noEmit over JSDoc types
-npm run verify                  # real Chromium: tools/verify-extension.mjs + tools/verify-jenkins.mjs
+npm run verify                  # real Chromium: tools/verify-extension.mjs, verify-jenkins.mjs, verify-web.mjs
+node tools/verify-web.mjs       # the web app in real Chromium, GitHub / Jira / Terminal stubbed
 node tools/verify-claude.mjs    # Claude judging through the real helper and a stand-in claude CLI
 node tools/verify-sessions.mjs  # native helper end to end: sessions + Summarize
 ```
