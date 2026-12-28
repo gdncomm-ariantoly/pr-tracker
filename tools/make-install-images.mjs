@@ -1,7 +1,7 @@
 /**
  * Regenerates the step images on the install page (docs/steps/*.png) from a
  * real Chromium with the extension loaded: chrome://extensions (Developer
- * mode, Load unpacked), the first-run Settings pop-up, and the Claude Code
+ * mode, Load unpacked), the first-run Settings page, and the Claude Code
  * helper's Connect button. Sample data only; nothing is signed in.
  *
  *   node tools/make-install-images.mjs [--headed]
@@ -67,13 +67,13 @@ try {
   await ring(loadUnpacked)
   await ext.screenshot({ path: path.join(OUT, 'load-unpacked.png') })
 
-  // Step 7: the first-run Settings pop-up.
+  // Step 7: the first-run Settings page.
   const page = await context.newPage()
   await page.setViewportSize({ width: 900, height: 560 })
   await page.goto(`chrome-extension://${id}/pages/app.html`)
   const dialog = page.locator('#settings-dialog')
   await dialog.waitFor()
-  // showModal() focuses the first button (×); a focus ring there would distract.
+  // No focus ring in the picture.
   await page.evaluate(() => /** @type {HTMLElement | null} */ (document.activeElement)?.blur())
   await ring(page.locator('#token'))
   await ring(page.locator('#settings button[type=submit]'))

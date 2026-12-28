@@ -1,4 +1,4 @@
-<title>Install PR Tracker</title>
+<title>Install My Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -148,13 +148,13 @@
 
 <div class="wrap">
   <header>
-    <span class="eyebrow">Internal Chrome extension · v0.13.1</span>
-    <h1>PR Tracker</h1>
+    <span class="eyebrow">Internal Chrome extension · v0.14.0</span>
+    <h1>My Dashboard</h1>
     <p class="lede">One tab with your open pull requests and the ones waiting on your review, plus every comment from a real person (bots left out) and whether it's been fixed. You get a desktop alert when something changes.</p>
     <div class="actions">
-      <a class="btn" href="pr-tracker-0.13.1.zip" target="_blank" rel="noopener">
+      <a class="btn" href="pr-tracker-0.14.0.zip" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        Download pr-tracker-0.13.1.zip
+        Download pr-tracker-0.14.0.zip
       </a>
       <span class="meta">85 KB · Chrome 116+ · github.com (+ optional Jenkins, Claude)</span>
     </div>
@@ -162,7 +162,7 @@
   </header>
 
   <figure>
-    <img src="screenshot.png" alt="PR Tracker dashboard on My PRs: PR #101 expanded, showing who approved, who requested changes and whose review is awaited, a one-line Claude summary, and comments grouped into Needs attention and Fixed, each with why it got its status. The Updates panel on the right lists recent updates tagged My PR or To review.">
+    <img src="screenshot.png" alt="My Dashboard dashboard on My PRs: PR #101 expanded, showing who approved, who requested changes and whose review is awaited, a one-line Claude summary, and comments grouped into Needs attention and Fixed, each with why it got its status. The Updates panel on the right lists recent updates tagged My PR or To review.">
     <figcaption>Dashboard with sample data. Comments that still need attention come first, each says why it got its status, and updates collect in the panel on the right.</figcaption>
   </figure>
 
@@ -218,20 +218,20 @@
       <li>
         <h3>Click Load unpacked and choose the folder</h3>
         <div class="detail">
-          <p>Pick the folder that contains <code>manifest.json</code>. A "PR Tracker" card appears.</p>
-          <figure class="shot"><img src="steps/load-unpacked.png" width="760" height="460" loading="lazy" alt="The Load unpacked button circled at the top left of chrome://extensions, with the PR Tracker card below it once loaded."></figure>
+          <p>Pick the folder that contains <code>manifest.json</code>. A "My Dashboard" card appears.</p>
+          <figure class="shot"><img src="steps/load-unpacked.png" width="760" height="460" loading="lazy" alt="The Load unpacked button circled at the top left of chrome://extensions, with the My Dashboard card below it once loaded."></figure>
         </div>
       </li>
       <li>
         <h3>Pin it to the toolbar</h3>
-        <div class="detail"><p>Click the puzzle-piece icon next to the address bar, then the pin next to PR Tracker. The badge on it shows how many PRs are waiting for your review. Clicking it opens a compact list of To review and My PRs; <strong>Open full page</strong> opens the dashboard.</p></div>
+        <div class="detail"><p>Click the puzzle-piece icon next to the address bar, then the pin next to My Dashboard. The badge on it shows how many PRs are waiting for your review. Clicking it opens a compact list of To review and My PRs; <strong>Open full page</strong> opens the dashboard.</p></div>
       </li>
       <li>
         <h3>Create a fine-grained token for gdncomm</h3>
         <div class="detail">
           <p>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new ↗</a> (GitHub → your avatar → Settings → Developer settings → Personal access tokens → Fine-grained tokens → <strong>Generate new token</strong>) and fill in:</p>
           <ul class="plain">
-            <li><strong>Token name:</strong> anything, e.g. <em>PR Tracker</em></li>
+            <li><strong>Token name:</strong> anything, e.g. <em>My Dashboard</em></li>
             <li><strong>Resource owner:</strong> gdncomm (not your personal account)</li>
             <li><strong>Expiration:</strong> anything our org policy allows, e.g. 90 days</li>
             <li><strong>Repository access:</strong> All repositories</li>
@@ -248,10 +248,10 @@
         </div>
       </li>
       <li>
-        <h3>Paste it into PR Tracker</h3>
+        <h3>Paste it into My Dashboard</h3>
         <div class="detail">
-          <p>Click the toolbar icon. The first time, it opens the full page with Settings as a pop-up. Paste the token (it starts with <code>github_pat_</code>) and click <strong>Save</strong>.</p>
-          <figure class="shot"><img src="steps/paste-token.png" width="900" height="560" loading="lazy" alt="PR Tracker's Settings pop-up, with the GitHub token field at the top and the Save button at the bottom circled."></figure>
+          <p>Click the toolbar icon. The first time, it opens the full page on Settings. Paste the token (it starts with <code>github_pat_</code>) and click <strong>Save</strong>.</p>
+          <figure class="shot"><img src="steps/paste-token.png" width="900" height="560" loading="lazy" alt="My Dashboard's Settings page, with the GitHub token field at the top circled. The Save button is at the bottom of the page."></figure>
         </div>
       </li>
     </ol>
@@ -263,19 +263,25 @@
 
   <section aria-labelledby="extras">
     <h2 id="extras">Optional setup</h2>
-    <p class="muted">Everything above works without these. Do only the parts you want; each is in Settings (the <strong>Settings</strong> button at the top of PR Tracker).</p>
+    <p class="muted">Everything above works without these. Do only the parts you want; each is in Settings (<strong>Settings</strong> in the menu under the name).</p>
 
     <h3 class="group">Jenkins pass/fail</h3>
     <ol class="steps" style="counter-reset: step 7">
       <li>
         <h3>Create a Jenkins API token</h3>
-        <div class="detail"><p>GitHub hides Jenkins builds from fine-grained tokens, so PR Tracker asks Jenkins itself. In Jenkins, click your name (top right) → <strong>Security</strong> (or <strong>Configure</strong>) → <strong>API Token</strong> → <strong>Add new token</strong>, and copy it. Your user ID is shown on the same page.</p></div>
+        <div class="detail"><p>GitHub hides Jenkins builds from fine-grained tokens, so My Dashboard asks Jenkins itself. In Jenkins, click your name (top right) → <strong>Security</strong> (or <strong>Configure</strong>) → <strong>API Token</strong> → <strong>Add new token</strong>, and copy it. Your user ID is shown on the same page.</p></div>
       </li>
       <li>
         <h3>Add it in Settings</h3>
-        <div class="detail"><p>Fill in <strong>Jenkins user ID</strong> and <strong>API token</strong>, click <strong>Save</strong>, and accept Chrome's prompt to access <code>*.gdn-app.com</code>. Each PR then shows its last build, found in whichever team folder holds the repo. The token has your Jenkins rights, but PR Tracker only reads with it.</p></div>
+        <div class="detail"><p>Fill in <strong>Jenkins user ID</strong> and <strong>API token</strong>, click <strong>Save</strong>, and accept Chrome's prompt to access <code>*.gdn-app.com</code>. Each PR then shows its last build, found in whichever team folder holds the repo. The token has your Jenkins rights, but My Dashboard only reads with it.</p></div>
       </li>
     </ol>
+
+    <h3 class="group">Jira</h3>
+    <p class="muted">Open <strong>Jira</strong> in the menu, enter your site (<code>https://&lt;site&gt;.atlassian.net</code>), email and an API token from id.atlassian.com → Security → API tokens, click <strong>Save Jira</strong> and accept Chrome's prompt. You get your open tickets as a board or a backlog grouped by sprint, and a sprint <strong>Dashboard</strong>.</p>
+
+    <h3 class="group">Claude buttons and sessions</h3>
+    <p class="muted">With the Claude Code helper below: <strong>Code review</strong> and <strong>Check comments</strong> on PR cards, <strong>Assess</strong> on Jira tickets, and the <strong>Claude Sessions</strong> page. They open Terminal (macOS asks once to let Chrome control it) or pre-fill the Claude app, as chosen in Settings. Updating from an older version: run the helper install command again.</p>
 
     <h3 class="group">Claude Code helper: sessions, summaries, Keychain</h3>
     <p class="muted">A small program on your Mac that the extension talks to. It links PRs to your Claude Code sessions, runs Claude summaries on your company plan, and can keep your tokens in the Keychain. Needs Node.js and Claude Code.</p>
@@ -291,9 +297,9 @@
       <li>
         <h3>Install the helper</h3>
         <div class="detail">
-          <p>Open Settings → <strong>Claude Code helper</strong> and copy the install command shown there; it already has your extension id. Run it in Terminal from the PR Tracker folder:</p>
+          <p>Open Settings → <strong>Claude Code helper</strong> and copy the install command shown there; it already has your extension id. Run it in Terminal from the extension folder:</p>
           <span class="copy"><span id="c-helper">cd ~/chrome-extensions/pr-tracker &amp;&amp; sh native/install.sh &lt;extension-id&gt; --hook</span><button type="button" data-copy="c-helper">Copy</button></span>
-          <p><code>--hook</code> is optional: it marks reviews you post with Claude Code (a hidden line), so PR Tracker can link them back to the session. <code>sh native/install.sh --uninstall</code> removes everything.</p>
+          <p><code>--hook</code> is optional: it marks reviews you post with Claude Code (a hidden line), so My Dashboard can link them back to the session. <code>sh native/install.sh --uninstall</code> removes everything.</p>
         </div>
       </li>
       <li>
@@ -302,7 +308,7 @@
       </li>
       <li>
         <h3>Optional: keep your tokens in the Keychain</h3>
-        <div class="detail"><p>Tick <strong>Keep the GitHub and Jenkins tokens in the macOS Keychain</strong> and click <strong>Save</strong>. They move out of Chrome's storage into your login Keychain (search <code>com.gdncomm.pr-tracker</code> in Keychain Access). Untick to move them back.</p></div>
+        <div class="detail"><p>Tick <strong>Keep the GitHub and Jenkins tokens in the macOS Keychain</strong> and click <strong>Save</strong>. They move out of Chrome's storage into your login Keychain (search <code>com.gdncomm.pr-tracker</code> in Keychain Access). The Jira token moves with them. Untick to move them back.</p></div>
       </li>
     </ol>
     <div class="note">
@@ -317,7 +323,7 @@
       <li><strong>On your PRs:</strong> a new comment, a reviewer replying again in a thread, the PR getting approved or getting changes requested, the Jenkins build failing (and passing again after a failure)</li>
       <li><strong>On PRs you review:</strong> a new review request, one of your comments getting fixed or answered</li>
     </ul>
-    <p class="muted">Every update is also listed in the <strong>Updates</strong> panel on the right side of PR Tracker, even with desktop alerts off. Clicking an alert or a panel entry opens that comment on GitHub; on hover, <strong>✓</strong> marks an entry read and <strong>×</strong> deletes it; <strong>Clear all</strong> (click twice) empties the list. To check one PR right away, click <strong>↻</strong> on its card instead of refreshing everything. If more than four things change at once, you get one summary instead. You can turn alerts off or change the refresh interval in Settings.</p>
+    <p class="muted">Every update is also listed in the <strong>Updates</strong> panel on the right side of the PR view, even with desktop alerts off. Clicking an alert or a panel entry opens that comment on GitHub; on hover, <strong>✓</strong> marks an entry read and <strong>×</strong> deletes it; <strong>Clear all</strong> (click twice) empties the list. To check one PR right away, click <strong>↻</strong> on its card instead of refreshing everything. If more than four things change at once, you get one summary instead. You can turn alerts off or change the refresh interval in Settings.</p>
     <div class="note"><p><strong>On macOS</strong>, allow Chrome to show notifications first: System Settings → Notifications → Google Chrome → Allow notifications. Without this, alerts silently don't appear.</p></div>
   </section>
 
@@ -330,7 +336,7 @@
       </li>
       <li>
         <h3>Reload it</h3>
-        <div class="detail"><p>At <code>chrome://extensions</code>, click the reload arrow on the PR Tracker card. If Chrome asks about changed permissions, accept.</p></div>
+        <div class="detail"><p>At <code>chrome://extensions</code>, click the reload arrow on the My Dashboard card. If Chrome asks about changed permissions, accept.</p></div>
       </li>
       <li>
         <h3>If you use the helper, re-run its install command</h3>
