@@ -68,11 +68,13 @@ try {
   check('OrgSignals tab opens', (await page.getAttribute('#tab-signals', 'aria-selected')) === 'true' || (await page.locator('.sprint, [data-category]').count()) > 0)
   if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'dashboard.png') })
 
-  await page.click('a[href="/web/jira.html"]')
-  await page.waitForSelector('#rows tr')
-  check('Jira rows render', (await page.locator('#rows tr').count()) === 1)
-  check('ticket text is not parsed as HTML', (await page.locator('#rows img').count()) === 0)
-  if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'jira.png') })
+  const [jira] = await Promise.all([context.waitForEvent('page'), page.click('a[href="/web/jira.html"]')])
+  jira.on('pageerror', (e) => errors.push(String(e)))
+  jira.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await jira.waitForSelector('#rows tr')
+  check('Jira rows render', (await jira.locator('#rows tr').count()) === 1)
+  check('ticket text is not parsed as HTML', (await jira.locator('#rows img').count()) === 0)
+  if (process.env.SHOT_DIR) await jira.screenshot({ path: path.join(process.env.SHOT_DIR, 'jira.png') })
   check('no console errors', errors.length === 0, errors.join(' | '))
 } finally {
   await browser.close()
