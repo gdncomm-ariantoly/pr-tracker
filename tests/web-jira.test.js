@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { analyzePR } from '../lib/analyze.js'
+import { fetchTickets, JQL, linkedPRs } from '../web/jira.mjs'
+
+const env = { JIRA_URL: 'https://x.atlassian.net/', JIRA_USER: 'u', JIRA_TOKEN: 't' }
+const FIELDS = [
+  { id: 'cf_1', name: 'Story point estimate' },
+  { id: 'cf_2', name: 'Story Points' },
+  { id: 'cf_3', name: 'Sprint' },
+]
+const issue = (/** @type {string} */ key, /** @type {object} */ fields = {}) => ({ key, fields: { summary: 's', status: { name: 'Open' }, ...fields } })
+
+/** @param {any[]} pages @param {any[]} [sent] */
+function fakeJira(pages, sent = []) {
+  return /** @type {typeof fetch} */ (
+    async (url, init) => {
+      if (String(url).endsWith('/rest/api/3/field')) return new Response(JSON.stringify(FIELDS))
+      sent.push(JSON.parse(String(init?.body)))
+      return new Response(JSON.stringify(pages[sent.length - 1]))
+    }
+  )
+}
+
+test('maps fields, using the discovered story point and sprint ids', async () => {
+  const full = issue('TRF-1', {
+    issuetype: { name: 'Task' },
+    priority: { name: 'High' },
+    assignee: { displayName: 'Ari' },
+    fixVersions: [{ name: '1.0' }],
+    updated: '2026-12-01T00:00:00.000+0700',
+    cf_1: null,
+    cf_2: 3,
+    cf_3: [{ name: 'SP1', state: 'closed' }, { name: 'SP2', state: 'active' }],
+  })
+  const [t] = await fetchTickets({ env, fetchImpl: fakeJira([{ issues: [full] }]) })
+  assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', type: 'Task', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700' })
+})
+
+test('follows nextPageToken', async () => {
+  /** @type {any[]} */
+  const sent = []
+  const tickets = await fetchTickets({ env, fetchImpl: fakeJira([{ issues: [issue('A-1')], nextPageToken: 'n' }, { issues: [issue('A-2')] }], sent) })
+  assert.deepEqual(tickets.map((t) => t.key), ['A-1', 'A-2'])
+  assert.equal(sent[0].jql, JQL)
+  assert.equal(sent[1].nextPageToken, 'n')
+})
+
+test('names the missing variable', async () => {
+  await assert.rejects(fetchTickets({ env: { JIRA_URL: 'https://x' } }), /JIRA_USER, JIRA_TOKEN/)
+})
+
+test('401 says the token was rejected', async () => {
+  const fetchImpl = /** @type {typeof fetch} */ (async () => new Response('', { status: 401 }))
+  await assert.rejects(fetchTickets({ env, fetchImpl }), /rejected JIRA_USER \/ JIRA_TOKEN/)
+})
+
+test('links by title or branch, case-insensitive, TRF-1 does not match TRF-12', () => {
+  const pr = (/** @type {number} */ number, /** @type {string} */ title, headRefName = '') => ({ number, title, headRefName, url: 'u', repo: 'gdncomm/x' })
+  const prs = [pr(1, 'trf-1: fix'), pr(2, 'fix', 'feature/TRF-1-x'), pr(3, 'TRF-12 other'), pr(4, 'XTRF-1')]
+  assert.deepEqual(linkedPRs('TRF-1', prs).map((p) => p.number), [1, 2])
+})
+
+test('analyzed PR carries headRefName', () => {
+  const empty = { nodes: [] }
+  const raw = /** @type {any} */ ({ id: '1', number: 1, title: 't', url: 'u', headRefName: 'feature/TRF-9', author: { login: 'a' }, commits: empty, comments: empty, reviews: empty, reviewThreads: empty })
+  assert.equal(analyzePR(raw).headRefName, 'feature/TRF-9')
+})

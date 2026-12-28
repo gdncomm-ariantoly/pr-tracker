@@ -12,6 +12,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { handle } from '../native/host.mjs'
+import { fetchTickets } from './jira.mjs'
 import { jenkinsProxy } from './proxy.mjs'
 import { reviewRoutes } from './review.mjs'
 import { createStore } from './store.mjs'
@@ -53,6 +54,7 @@ export function createApp({ dataFile, token, routes = {} }) {
       return {}
     },
     '/api/helper': (body) => handle(body),
+    '/api/jira': () => fetchTickets(),
     '/api/jenkins': (body) => jenkinsProxy(body),
     ...reviewRoutes(path.join(path.dirname(dataFile), 'reviews')),
     ...routes,
