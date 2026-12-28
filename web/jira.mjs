@@ -3,7 +3,7 @@
 export const JQL = 'assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC'
 export { linkedPRs } from './jira-links.js'
 
-/** @typedef {{key: string, url: string, summary: string, status: string, type: string, priority: string, points: number | null, sprint: string, assignee: string, fixVersions: string[], updated: string}} Ticket */
+/** @typedef {{key: string, url: string, summary: string, status: string, category: string, type: string, priority: string, points: number | null, sprint: string, assignee: string, fixVersions: string[], updated: string}} Ticket */
 
 /** @param {{env?: Record<string, string | undefined>, fetchImpl?: typeof fetch}} [options] @returns {Promise<Ticket[]>} */
 export async function fetchTickets({ env = process.env, fetchImpl = fetch } = {}) {
@@ -48,6 +48,7 @@ export async function fetchTickets({ env = process.env, fetchImpl = fetch } = {}
         url: `${base}/browse/${issue.key}`,
         summary: f.summary ?? '',
         status: f.status?.name ?? '',
+        category: f.status?.statusCategory?.key ?? '',
         type: f.issuetype?.name ?? '',
         priority: f.priority?.name ?? '',
         points: pointIds.map((id) => f[id]).find((v) => typeof v === 'number') ?? null,

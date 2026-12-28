@@ -1,13 +1,13 @@
 /* The web app's own look, layered over the extension's stylesheet. */
 :root {
-  --bg: #f4f5fb; --card: #ffffff; --fg: #171a2b; --muted: #636985; --line: #e3e5f0;
-  --accent: #4f46e5; --accent-fg: #ffffff; --link: #4338ca;
+  --bg: #f4f6fa; --card: #ffffff; --fg: #172b4d; --muted: #5e6c84; --line: #dfe3ec;
+  --accent: #0a2a66; --accent-fg: #ffffff; --link: #1d4ed8; --navy: #001f4d;
   --shadow: 0 1px 2px rgb(23 26 43 / .06), 0 4px 14px rgb(23 26 43 / .05);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1117; --card: #181b25; --fg: #e8eaf4; --muted: #969cb8; --line: #2a2e3d;
-    --accent: #6366f1; --link: #a5b4fc;
+    --bg: #0b1220; --card: #121b2e; --fg: #e6ebf5; --muted: #93a0ba; --line: #243049;
+    --accent: #2755a8; --link: #8fb4ff; --navy: #001a40;
     --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .25);
   }
 }
@@ -16,13 +16,9 @@ button { border-radius: 8px; transition: background-color .12s, border-color .12
 button:hover:not(:disabled) { border-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* header */
-.bar { padding: 12px 28px; background: #1e1b4b; border-bottom: 0; color: #eef0ff; box-shadow: var(--shadow); }
-.bar h1 { letter-spacing: -.01em; margin-right: 8px; }
-.bar .muted { color: #b8bbe6; }
-.bar a { color: #eef0ff; font-weight: 600; padding: 4px 12px; border-radius: 8px; background: rgb(255 255 255 / .1); }
-.bar a:hover { background: rgb(255 255 255 / .2); text-decoration: none; }
-.bar button:not(.primary) { background: transparent; color: #eef0ff; border-color: rgb(255 255 255 / .25); }
+/* page toolbar: no block of colour, just the actions */
+.bar { position: static; padding: 14px 28px 0; background: none; border-bottom: 0; }
+.bar a { font-weight: 600; }
 
 .layout { max-width: 1480px; padding: 0 28px; grid-template-columns: minmax(0, 1fr) 340px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 20px; }
@@ -63,17 +59,16 @@ main { gap: 28px; }
   .inbox { margin-top: 0; top: 0; border-radius: 0; }
 }
 
-/* Jira page */
+/* Jira and sessions pages */
 body.jira { padding: 0; }
-body.jira header { padding: 12px 28px; background: #1e1b4b; color: #eef0ff; }
-body.jira header .muted { color: #b8bbe6; }
-body.jira header a { color: #eef0ff; font-weight: 600; }
+body.jira header { padding: 16px 28px 0; }
 body.jira #error { margin: 16px 28px 0; }
-body.jira .scroll { margin: 20px 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+body.jira .scroll { margin: 16px 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
 body.jira th, body.jira td { border: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; }
 body.jira th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 body.jira th button { font-size: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
 body.jira tbody tr:hover { background: var(--bg); }
+body.jira td button { font-size: 12px; }
 .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--gray-bg); color: var(--gray-fg); }
 .pill.doing { background: var(--info-bg); color: var(--info-fg); }
 .pill.done { background: var(--ok-bg); color: var(--ok-fg); }
@@ -81,21 +76,48 @@ body.jira tbody tr:hover { background: var(--bg); }
 .pill.medium { background: var(--warn-bg); color: var(--warn-fg); }
 body.jira header button, body.jira header input { color: var(--fg); background: var(--card); border-color: transparent; }
 
-/* side menu */
-body:has(> .side) { padding-left: 216px; }
-.side { position: fixed; inset: 0 auto 0 0; width: 216px; z-index: 4; display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; background: #17143a; }
-.side .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 16px; padding: 4px 8px 16px; }
+/* top menu: the app name, the menu under it */
+.side { display: flex; flex-direction: column; gap: 8px; padding: 12px 28px 0; background: var(--navy); }
+.side .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 18px; }
 .side .brand img { width: 28px; height: 28px; }
-.side a { color: #c7c9ee; font-weight: 600; padding: 9px 12px; border-radius: 10px; }
-.side a:hover { background: rgb(255 255 255 / .08); color: #fff; text-decoration: none; }
-.side a[aria-current] { background: var(--accent); color: #fff; }
+.side .menu { display: flex; gap: 4px; flex-wrap: wrap; }
+.side a { color: #b9c7e4; font-weight: 600; padding: 8px 14px; border-bottom: 3px solid transparent; text-decoration: none; }
+.side a:hover { color: #fff; text-decoration: none; }
+.side a[aria-current] { color: #fff; border-bottom-color: #fff; }
 .bar h1, #toggle-settings, #tab-signals { display: none !important; }
-@media (max-width: 800px) {
-  body:has(> .side) { padding-left: 0; }
-  .side { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .side .brand { padding: 4px 8px; }
-}
-body.jira:has(> .side) { padding-left: 216px; }
-.side a, body.jira .side a { text-decoration: none; }
-@media (max-width: 800px) { body.jira:has(> .side) { padding-left: 0; } }
-.side { box-sizing: border-box; }
+.inbox { top: 16px; }
+
+/* settings: a page, not a pop-up */
+body.view-settings .layout { display: block; max-width: 900px; }
+body.view-settings .content > :not(#settings-dialog), body.view-settings .inbox, body.view-settings .bar { display: none !important; }
+body.view-settings { overflow: auto !important; }
+#settings-dialog[open].as-page { position: static; width: 100%; max-height: none; margin: 24px 0 48px; overflow: visible; box-shadow: var(--shadow); }
+.as-page .close { display: none; }
+.as-page .modal-head, .as-page .settings-foot { position: static; }
+
+/* Jira: board and list */
+.views { display: flex; gap: 0; }
+.views button { border-radius: 0; }
+.views button:first-child { border-radius: 8px 0 0 8px; }
+.views button:last-child { border-radius: 0 8px 8px 0; }
+.views button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.board { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; margin: 16px 28px 32px; }
+.column { flex: 1 0 250px; max-width: 340px; background: color-mix(in srgb, var(--line) 45%, transparent); border-radius: 10px; padding: 8px; display: grid; gap: 8px; }
+.column h2 { margin: 4px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.issue { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; box-shadow: var(--shadow); display: grid; gap: 8px; }
+.issue p { margin: 0; overflow-wrap: anywhere; }
+.issue .tag { justify-self: start; font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--info-bg); color: var(--info-fg); }
+.issue .foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.issue .foot a.key { color: var(--muted); font-weight: 600; }
+.type { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; background: #4c9aff; }
+.type.bug { background: #e5493a; } .type.story { background: #36b37e; } .type.epic { background: #8b5cf6; }
+.prio { font-weight: 800; color: var(--muted); }
+.prio.high { color: #e5493a; } .prio.medium { color: #e97f33; } .prio.low { color: #2d8738; }
+.points { min-width: 20px; text-align: center; border-radius: 999px; background: var(--gray-bg); color: var(--gray-fg); font-weight: 700; }
+.who { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 10px; font-weight: 700; background: var(--accent); color: #fff; }
+td .type { margin-right: 6px; vertical-align: -3px; }
+
+/* sessions */
+tr.group-row td { font-weight: 700; }
+tr.group-row button { border: 0; background: none; font-weight: 700; padding: 0; }
+body.jira header button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }

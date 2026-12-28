@@ -28,8 +28,8 @@ const server = createApp({
   routes: {
     '/api/helper': (body) => (body.type === 'sessions' ? { ok: true, sessions: {} } : { ok: false, error: 'stubbed' }),
     '/api/review/terminal': (body) => (launched.push(body), {}),
-    '/api/sessions': () => [{ sessionId: '11111111-1111-1111-1111-111111111111', cwd: '/tmp/demo', title: 'Demo <b>session</b>', lastAt: '2026-12-01T00:00:00Z', prs: ['gdncomm/x#1'] }],
-    '/api/jira': () => [{ key: 'TRF-1', url: 'https://x/browse/TRF-1', summary: '<img src=x onerror=alert(1)>', status: 'Open', type: 'Task', priority: 'High', points: 3, sprint: 'SP1', assignee: 'me', fixVersions: [], updated: '2026-12-01T00:00:00Z' }],
+    '/api/sessions': () => [{ sessionId: '11111111-1111-1111-1111-111111111111', cwd: '/tmp/demo', title: 'Demo <b>session</b>', lastAt: '2026-12-01T00:00:00Z', prs: ['gdncomm/x#1'], archived: false }, { sessionId: '22222222-2222-2222-2222-222222222222', cwd: '/tmp/old', title: 'Old one', lastAt: '2026-11-01T00:00:00Z', prs: [], archived: true }],
+    '/api/jira': () => [{ key: 'TRF-1', url: 'https://x/browse/TRF-1', summary: '<img src=x onerror=alert(1)>', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP1', assignee: 'me', fixVersions: [], updated: '2026-12-01T00:00:00Z' }],
   },
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)))
@@ -59,7 +59,7 @@ try {
   await page.click('#settings button[type=submit]')
   await page.waitForSelector('article.pr')
   check('PR cards render', (await page.locator('article.pr').count()) > 0)
-  if (await page.locator('#settings-dialog[open]').count()) await page.keyboard.press('Escape')
+  await page.waitForSelector('#settings-dialog:not([open])', { state: 'attached' })
   check('summary tiles show', (await page.locator('.tile').count()) === 4)
   if (process.env.SHOT_DIR) {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -82,19 +82,26 @@ try {
   await page.click('.side a[data-nav=settings]')
   await page.waitForSelector('#settings-dialog[open]')
   check('menu opens Settings', (await page.locator('#settings-dialog[open]').count()) === 1)
-  await page.keyboard.press('Escape')
+  check('Settings is a page, not a pop-up', !(await page.evaluate(() => document.getElementById('settings-dialog')?.matches(':modal'))) && !(await page.locator('article.pr').first().isVisible()))
+  if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'settings.png') })
   await page.click('.side a[data-nav=pr]')
   await page.waitForSelector('article.pr')
   check('menu returns to PRs', await page.locator('article.pr').first().isVisible())
   const jira = page
   await page.click('.side a[data-nav=jira]')
-  await jira.waitForSelector('#rows tr')
+  await jira.waitForSelector('.issue')
+  check('Jira board renders', (await jira.locator('.column').count()) === 1 && (await jira.locator('.issue').count()) === 1)
+  if (process.env.SHOT_DIR) await jira.screenshot({ path: path.join(process.env.SHOT_DIR, 'board.png') })
+  await jira.click('[data-view=list]')
   check('Jira rows render', (await jira.locator('#rows tr').count()) === 1)
-  check('ticket text is not parsed as HTML', (await jira.locator('#rows img').count()) === 0)
+  check('ticket text is not parsed as HTML', (await jira.locator('#rows img, #board img').count()) === 0)
   if (process.env.SHOT_DIR) await jira.screenshot({ path: path.join(process.env.SHOT_DIR, 'jira.png') })
   await page.click('.side a[data-nav=sessions]')
   await page.waitForSelector('#rows tr')
-  check('Claude Sessions lists sessions, as text', (await page.locator('#rows tr').count()) === 1 && (await page.locator('#rows b').count()) === 0)
+  check('Claude Sessions lists sessions, as text', (await page.locator('#rows tr').count()) === 2 && (await page.locator('#rows b').count()) === 0)
+  check('archived sessions are folded away', (await page.locator('text=Old one').count()) === 0)
+  await page.click('text=Archived (1)')
+  check('the group opens', (await page.locator('text=Old one').count()) === 1)
   if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'sessions.png') })
   check('no console errors', errors.length === 0, errors.join(' | '))
 } finally {

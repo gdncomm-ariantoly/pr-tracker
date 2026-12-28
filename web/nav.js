@@ -33,13 +33,17 @@ function start() {
     a.dataset.nav = id
     return a
   })
-  nav.append(brand, ...links)
+  const menu = document.createElement('div')
+  menu.className = 'menu'
+  menu.append(...links)
+  nav.append(brand, menu)
   document.body.prepend(nav)
 
   const click = (/** @type {string} */ id) => document.getElementById(id)?.click()
   const selected = () => document.querySelector('[role=tab][aria-selected=true]')?.id.replace('tab-', '') ?? ''
   const mark = () => {
-    const active = activeItem(location.pathname, selected())
+    const settings = document.querySelector('#settings-dialog[open]')
+    const active = settings ? 'settings' : activeItem(location.pathname, selected())
     for (const a of links) a.toggleAttribute('aria-current', a.dataset.nav === active)
     const signals = document.getElementById('tab-signals')
     if (signals) links[1].hidden = signals.hidden
@@ -48,11 +52,32 @@ function start() {
   const route = () => {
     const target = location.hash.slice(1)
     if (!target || location.pathname !== APP) return
+    if (target !== 'settings') dialog?.close()
     if (target === 'orgsignals') click('tab-signals')
     if (target === 'pr' && selected() === 'signals') click('tab-toReview')
     if (target === 'settings' && !document.querySelector('#settings-dialog[open]')) click('toggle-settings')
     history.replaceState(null, '', APP)
     mark()
+  }
+  // Settings is a page here: the extension's pop-up is opened in place instead,
+  // whoever asks for it (the menu, first run, the Jenkins banner).
+  const dialog = /** @type {HTMLDialogElement | null} */ (document.getElementById('settings-dialog'))
+  if (dialog) {
+    const modal = dialog.matches(':modal')
+    if (modal) dialog.close()
+    dialog.classList.add('as-page')
+    dialog.showModal = () => {
+      dialog.show()
+      document.body.classList.add('view-settings')
+      mark()
+    }
+    dialog.addEventListener('close', () => {
+      document.body.classList.remove('view-settings')
+      mark()
+    })
+    // The pop-up closes on a click outside its form; a page must not.
+    dialog.addEventListener('click', (event) => event.target === dialog && event.stopImmediatePropagation(), { capture: true })
+    if (modal) dialog.showModal()
   }
   addEventListener('hashchange', route)
   const tabs = document.querySelector('[role=tablist]')

@@ -16,6 +16,7 @@ let tickets = []
 /** @type {any[]} */
 let prs = []
 let sort = { col: /** @type {string} */ ('updated'), dir: -1 }
+let view = localStorage.getItem('jira-view') === 'list' ? 'list' : 'board'
 
 const value = (/** @type {Ticket} */ t, /** @type {string} */ col) =>
   col === 'prs' ? linkedPRs(t.key, prs).map((p) => `${p.repo.split('/')[1]}#${p.number}`).join(', ') : [/** @type {any} */ (t)[col] ?? ''].flat().join(', ')
@@ -30,16 +31,63 @@ function anchor(href, text) {
   return a
 }
 
-/** @param {'status' | 'priority'} col @param {string} text */
-function pill(col, text) {
-  const el = document.createElement('span')
-  const tone =
-    col === 'priority'
-      ? /^(highest|high|blocker|critical)$/i.test(text) ? 'high' : /^medium$/i.test(text) ? 'medium' : ''
-      : /progress|review|test|qa|uat/i.test(text) ? 'doing' : /done|ready|approved/i.test(text) ? 'done' : ''
-  el.className = `pill ${tone}`.trim()
-  el.textContent = text
-  return el
+/** @param {string} tag @param {string} className @param {string} [text] */
+function el(tag, className, text) {
+  const node = document.createElement(tag)
+  node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+const typeIcon = (/** @type {string} */ type) => {
+  const icon = el('span', `type ${type.toLowerCase().replace(/[^a-z]+/g, '-')}`, type.slice(0, 1).toUpperCase())
+  icon.title = type
+  return icon
+}
+
+/** Jira's arrows. @param {string} priority */
+function priorityIcon(priority) {
+  const [tone, arrow] = /^(highest|blocker|critical)$/i.test(priority) ? ['high', '⇈'] : /^high$/i.test(priority) ? ['high', '↑'] : /^low(est)?$/i.test(priority) ? ['low', '↓'] : ['medium', '=']
+  const icon = el('span', `prio ${tone}`, priority ? arrow : '')
+  icon.title = priority
+  return icon
+}
+
+const lozenge = (/** @type {Ticket} */ t) => el('span', `pill ${t.category === 'done' ? 'done' : t.category === 'indeterminate' ? 'doing' : ''}`.trim(), t.status)
+
+const prLinks = (/** @type {Ticket} */ t) => linkedPRs(t.key, prs).map((p) => anchor(p.url, `${p.repo.split('/')[1]}#${p.number}`))
+
+/** @param {Ticket} t */
+function card(t) {
+  const node = el('article', 'issue')
+  node.append(el('p', '', t.summary))
+  if (t.sprint) node.append(el('span', 'tag', t.sprint))
+  const foot = el('div', 'foot')
+  const key = anchor(t.url, t.key)
+  key.className = 'key'
+  foot.append(typeIcon(t.type), key, priorityIcon(t.priority), ...prLinks(t), el('span', 'spacer'))
+  if (t.points !== null) foot.append(el('span', 'points', String(t.points)))
+  if (t.assignee) {
+    const who = el('span', 'who', t.assignee.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())
+    who.title = t.assignee
+    foot.append(who)
+  }
+  node.append(foot)
+  return node
+}
+
+/** One column per status, in Jira's order: to do, in progress, done. @param {Ticket[]} shown */
+function paintBoard(shown) {
+  const order = ['new', 'indeterminate', 'done']
+  const statuses = [...new Map(shown.map((t) => [t.status, t.category]))].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]) || a[0].localeCompare(b[0]))
+  $('board').replaceChildren(
+    ...statuses.map(([status]) => {
+      const mine = shown.filter((t) => t.status === status)
+      const column = el('section', 'column')
+      column.append(el('h2', '', `${status} ${mine.length}`), ...mine.map(card))
+      return column
+    }),
+  )
 }
 
 function paint() {
@@ -48,20 +96,33 @@ function paint() {
     .filter((t) => !needle || COLUMNS.some(([col]) => value(t, col).toLowerCase().includes(needle)))
     .sort((a, b) => sort.dir * value(a, sort.col).localeCompare(value(b, sort.col), undefined, { numeric: true }))
   $('count').textContent = `${shown.length} of ${tickets.length}`
+  for (const btn of document.querySelectorAll('[data-view]')) btn.setAttribute('aria-pressed', String(btn.getAttribute('data-view') === view))
+  $('board').hidden = view !== 'board'
+  $('list').hidden = view !== 'list'
+  paintBoard(shown)
   $('rows').replaceChildren(
     ...shown.map((t) => {
       const row = document.createElement('tr')
       for (const [col] of COLUMNS) {
         const cell = row.insertCell()
         cell.className = col === 'summary' ? 'summary' : col === 'key' || col === 'updated' ? 'nowrap' : ''
-        if (col === 'key') cell.append(anchor(t.url, t.key))
-        else if (col === 'prs') linkedPRs(t.key, prs).forEach((p, i) => cell.append(i ? ', ' : '', anchor(p.url, `${p.repo.split('/')[1]}#${p.number}`)))
-        else if ((col === 'status' || col === 'priority') && t[col]) cell.append(pill(col, t[col]))
+        if (col === 'key') cell.append(typeIcon(t.type), anchor(t.url, t.key))
+        else if (col === 'prs') prLinks(t).forEach((a, i) => cell.append(i ? ', ' : '', a))
+        else if (col === 'status') cell.append(lozenge(t))
+        else if (col === 'priority') cell.append(priorityIcon(t.priority), ` ${t.priority}`)
         else cell.textContent = col === 'updated' ? t.updated.slice(0, 10) : value(t, col)
       }
       return row
     }),
   )
+}
+
+for (const btn of document.querySelectorAll('[data-view]')) {
+  btn.addEventListener('click', () => {
+    view = btn.getAttribute('data-view') ?? 'board'
+    localStorage.setItem('jira-view', view)
+    paint()
+  })
 }
 
 $('head').append(

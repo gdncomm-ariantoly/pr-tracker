@@ -15,10 +15,15 @@
       <span class="muted" id="count" role="status"></span>
       <span class="spacer"></span>
       <input type="search" id="filter" placeholder="Filter" aria-label="Filter tickets" />
+      <span class="views" role="group" aria-label="View">
+        <button type="button" data-view="board">Board</button>
+        <button type="button" data-view="list">List</button>
+      </span>
       <button type="button" id="refresh">Refresh</button>
     </header>
     <p id="error" role="alert" hidden></p>
-    <div class="scroll">
+    <div class="board" id="board"></div>
+    <div class="scroll" id="list">
       <table>
         <thead><tr id="head"></tr></thead>
         <tbody id="rows"></tbody>

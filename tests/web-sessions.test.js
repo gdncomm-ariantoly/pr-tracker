@@ -40,3 +40,14 @@ test('the menu marks where you are', () => {
   assert.equal(activeItem('/web/jira.html', ''), 'jira')
   assert.equal(activeItem('/web/sessions.html', ''), 'sessions')
 })
+
+test('marks sessions archived in the desktop app and uses its title', () => {
+  const desktop = mkdtempSync(path.join(tmpdir(), 'prt-desktop-'))
+  mkdirSync(path.join(desktop, 'a/b'), { recursive: true })
+  writeFileSync(path.join(desktop, 'a/b/local_1.json'), JSON.stringify({ cliSessionId: A, isArchived: true, title: 'Named in app' }))
+  writeFileSync(path.join(desktop, 'a/b/local_2.json'), '{broken')
+  const byId = Object.fromEntries(listSessions(projects(), desktop).map((s) => [s.sessionId, s]))
+  assert.equal(byId[A]?.archived, true)
+  assert.equal(byId[A]?.title, 'Named in app')
+  assert.equal(byId[B]?.archived, false)
+})

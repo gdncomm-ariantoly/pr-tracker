@@ -6,6 +6,7 @@ const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.get
 const filter = /** @type {HTMLInputElement} */ ($('filter'))
 /** @type {ReturnType<import('./sessions.mjs').listSessions>} */
 let sessions = []
+let showArchived = false
 
 function fail(/** @type {unknown} */ error) {
   $('error').hidden = false
@@ -28,8 +29,8 @@ function paint() {
   const needle = filter.value.trim().toLowerCase()
   const shown = sessions.filter((s) => !needle || `${s.title} ${s.cwd} ${s.prs.join(' ')}`.toLowerCase().includes(needle))
   $('count').textContent = `${shown.length} of ${sessions.length}`
-  $('rows').replaceChildren(
-    ...shown.map((s) => {
+  const rows = (/** @type {typeof sessions} */ list) =>
+    list.map((s) => {
       const row = document.createElement('tr')
       const title = row.insertCell()
       title.className = 'summary'
@@ -58,8 +59,23 @@ function paint() {
         button('Copy command', () => navigator.clipboard.writeText(resumeCommand(s.sessionId, s.cwd))),
       )
       return row
-    }),
-  )
+    })
+
+  const active = shown.filter((s) => !s.archived)
+  const archived = shown.filter((s) => s.archived)
+  const group = document.createElement('tr')
+  group.className = 'group-row'
+  const cell = group.insertCell()
+  cell.colSpan = 5
+  // A filter opens the group: a match hidden in it would look like no match.
+  const open = showArchived || !!needle
+  const toggle = button(`${open ? '▾' : '▸'} Archived (${archived.length})`, async () => {
+    showArchived = !showArchived
+    paint()
+  })
+  toggle.setAttribute('aria-expanded', String(open))
+  cell.append(toggle)
+  $('rows').replaceChildren(...rows(active), ...(archived.length ? [group, ...(open ? rows(archived) : [])] : []))
 }
 
 async function load() {
