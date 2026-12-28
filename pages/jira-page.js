@@ -157,7 +157,7 @@ function paintBacklog(shown) {
       section.addEventListener('toggle', () => (section.open ? folded.delete(group.name) : folded.add(group.name)))
       const head = document.createElement('summary')
       head.append(el('strong', '', group.name), el('span', 'muted', `${group.tickets.length} issues`), el('span', 'spacer'))
-      if (group.state) head.append(el('span', `pill ${group.state === 'active' ? 'doing' : ''}`.trim(), group.state))
+      if (group.state) head.append(el('span', `pill ${group.state === 'active' ? 'doing' : ''}`.trim(), group.state === 'future' ? 'upcoming' : group.state))
       head.append(el('span', 'points', String(group.points)))
       const rows = el('ul', 'rows')
       rows.append(...group.tickets.map(row))
