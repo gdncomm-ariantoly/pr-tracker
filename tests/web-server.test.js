@@ -101,6 +101,6 @@ test('the launch link sets the cookie once', async (t) => {
   assert.equal((await call('/?k=wrong', { headers })).status, 403)
   const first = await call('/?k=once', { headers })
   assert.equal(first.status, 302)
-  assert.match(String(first.headers['set-cookie']), /^prt_session=sess; HttpOnly; SameSite=Lax; Path=\/; Max-Age=/)
+  assert.match(String(first.headers['set-cookie']), /^prt_session=sess; HttpOnly; SameSite=Lax; Path=\/$/)
   assert.equal((await call('/?k=once', { headers })).status, 403)
 })

@@ -5,7 +5,7 @@
  */
 import { execFile } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import { homedir } from 'node:os'
@@ -85,7 +85,7 @@ export function createApp({ dataFile, token, session, bootstrap, routes = {} }) 
       if (pathname === '/' && key !== null) {
         if (!nonce || !same(key, nonce)) return json(403, { error: 'this launch link was already used; start the app again' })
         nonce = ''
-        res.writeHead(302, { location: '/pages/app.html', 'set-cookie': `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000` })
+        res.writeHead(302, { location: '/pages/app.html', 'set-cookie': `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/` })
         return res.end()
       }
       const known = (req.headers.cookie ?? '').split(';').some((c) => {
@@ -144,15 +144,8 @@ if (isMain()) {
   const home = path.join(homedir(), '.pr-tracker-web')
   mkdirSync(home, { recursive: true, mode: 0o700 })
   const secret = () => randomBytes(32).toString('hex')
-  // Kept between runs, so an open tab or bookmark still works after a restart.
-  const sessionFile = path.join(home, 'session')
-  let session = ''
-  try {
-    session = readFileSync(sessionFile, 'utf8').trim()
-  } catch {
-    // first run
-  }
-  if (!/^[0-9a-f]{64}$/.test(session)) writeFileSync(sessionFile, (session = secret()), { mode: 0o600 })
+  // New on every launch and never saved: cookies reach every port on 127.0.0.1, so a leaked one must die quickly.
+  const session = secret()
   const bootstrap = secret()
   const server = createApp({ dataFile: path.join(home, 'data.json'), token: secret(), session, bootstrap })
   server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {

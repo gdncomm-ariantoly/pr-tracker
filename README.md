@@ -131,7 +131,7 @@ npm run web      # http://127.0.0.1:4777, Ctrl+C to stop
 - **Open in Claude app** pre-fills the same prompt in the desktop app; you confirm the folder and send it.
 - **Review command** (Settings) changes what is sent; `{url}` is the PR.
 - **Jira** lists all open tickets assigned to you. Start the app from a shell with `JIRA_URL`, `JIRA_USER` and `JIRA_TOKEN` set.
-- Only the browser that `npm run web` opens can use the app (it gets a private cookie). For another browser, restart the app with that one as default.
+- Only the browser that `npm run web` opens can use the app (it gets a private cookie, new on every start, so reload old tabs from the new one after a restart). For another browser, restart the app with that one as default.
 - Refresh and notifications run only while a tab is open. macOS only.
 
 ## Install
