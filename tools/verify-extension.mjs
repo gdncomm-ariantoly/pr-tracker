@@ -715,6 +715,14 @@ async function verify(context, id) {
   check('OrgSignals opens from another page without showing PRs first', (await hop.page.evaluate(() => sessionStorage.getItem('saw-pr'))) === null, (await hop.page.evaluate(() => sessionStorage.getItem('saw-pr'))) ?? '')
   await hop.page.close()
 
+  // The Jira pages' styles must not reach the PR page.
+  const leaked = await page.evaluate(() => {
+    const name = document.querySelector('article.pr .who')
+    const style = name && getComputedStyle(name)
+    return style ? `${style.backgroundColor} ${style.width}` : 'no comment author found'
+  })
+  check('comment author names are plain text, not avatar circles', leaked.startsWith('rgba(0, 0, 0, 0)') && !leaked.endsWith(' 24px'), leaked)
+
   // My Dashboard: the menu, the Claude buttons and the other two pages.
   await page.click('#tab-toReview')
   check('every PR card has a Code review button', (await page.locator('article.pr >> text=Code review').count()) === (await page.locator('article.pr').count()))
