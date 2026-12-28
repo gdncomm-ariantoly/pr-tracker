@@ -118,7 +118,7 @@ Clicking a notification opens that comment on GitHub. More than 4 updates at onc
 
 ![screenshot](docs/screenshot.png)
 
-## Web app (no extension)
+## Review Desk: the web app (no extension)
 
 The same dashboard as a local page, plus Claude reviews and a Jira page.
 

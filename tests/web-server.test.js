@@ -130,3 +130,11 @@ test('the Jira link opens a new tab, so refresh keeps running', async (t) => {
   const { call } = await start(t)
   assert.ok((await call('/pages/app.html')).text.includes('href="/web/jira.html" target="_blank"'))
 })
+
+test('the web app carries its own name and logo', async (t) => {
+  const { call } = await start(t)
+  const { text } = await call('/pages/app.html')
+  assert.ok(text.includes('<title>Review Desk</title>'))
+  assert.ok(!text.includes('>PR Tracker<') && !text.includes('/icons/icon-48.png'))
+  assert.equal((await call('/web/logo.svg')).status, 200)
+})

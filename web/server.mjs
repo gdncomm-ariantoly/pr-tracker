@@ -39,6 +39,12 @@ const same = (/** @type {string} */ a, /** @type {string} */ b) => a.length === 
 function inject(html, token, file) {
   let out = html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta name="app-token" content="${token}">`)
   if (file !== path.join(ROOT, 'pages', 'app.html')) return out
+  // The extension keeps its name; the web app has its own.
+  out = out
+    .replace('<title>PR Tracker</title>', '<title>Review Desk</title>')
+    .replace('href="../icons/icon-32.png"', 'href="/web/logo.svg"')
+    .replace('src="../icons/icon-48.png"', 'src="/web/logo.svg"')
+    .replace('alt="" width="24" height="24" />PR Tracker</h1>', 'alt="" width="24" height="24" />Review Desk</h1>')
   const script = (/** @type {string} */ name) => `<script type="module" src="/web/${name}"></script>`
   out = out.replace('<script type="module" src="app.js"></script>', `${script('chrome-shim.js')}\n    <script type="module" src="app.js"></script>\n    ${script('background.js')}\n    ${script('review-buttons.js')}\n    ${script('summary-tiles.js')}`)
   out = out.replace('<link rel="stylesheet" href="app.css" />', '<link rel="stylesheet" href="app.css" />\n    <link rel="stylesheet" href="/web/theme.css" />')
@@ -147,12 +153,12 @@ if (isMain()) {
   const bootstrap = secret()
   const server = createApp({ dataFile: path.join(home, 'data.json'), token: secret(), session, bootstrap })
   server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
-    console.error(error.code === 'EADDRINUSE' ? `port ${PORT} is in use (is PR Tracker already running?)` : error.message)
+    console.error(error.code === 'EADDRINUSE' ? `port ${PORT} is in use (is Review Desk already running? Stop it with Ctrl+C)` : error.message)
     process.exit(1)
   })
   server.listen(PORT, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${PORT}/`
-    console.log(`PR Tracker: ${url}  (Ctrl+C to stop)`)
+    console.log(`Review Desk: ${url}  (Ctrl+C to stop)`)
     // Through a private file, so the key never shows in a process list.
     const launch = path.join(home, 'open.html')
     writeFileSync(launch, `<!doctype html><meta http-equiv="refresh" content="0;url=${url}?k=${bootstrap}">`, { mode: 0o600 })

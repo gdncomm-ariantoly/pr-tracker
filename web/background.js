@@ -59,7 +59,7 @@ if (typeof document !== 'undefined') {
     locks: navigator.locks,
     notify: (title, body, url, tag) => {
       if (Notification.permission !== 'granted') return
-      const shown = new Notification(title, { body, tag, icon: '/icons/icon-128.png' })
+      const shown = new Notification(title, { body, tag, icon: '/web/logo.svg' })
       shown.onclick = () => (url?.startsWith('https://github.com/') ? window.open(url, '_blank', 'noopener') : window.focus())
     },
     refresh: () => fullRefresh({ jenkinsAllowed: hostAllowed, localSessions, claudeCode, secrets }),
