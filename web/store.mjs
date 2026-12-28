@@ -12,12 +12,21 @@ export function createStore(file) {
 
   /** @returns {Promise<Record<string, unknown>>} */
   async function read() {
+    let text
     try {
-      const data = JSON.parse(await readFile(file, 'utf8'))
-      return data && typeof data === 'object' ? data : {}
-    } catch {
-      return {} // first run, or a corrupt file
+      text = await readFile(file, 'utf8')
+    } catch (error) {
+      if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return {} // first run
+      throw error // never overwrite what we could not read
     }
+    try {
+      const data = JSON.parse(text)
+      if (data && typeof data === 'object') return data
+    } catch {
+      // handled below
+    }
+    await rename(file, `${file}.corrupt`) // start empty, keep the bytes
+    return {}
   }
 
   return {
@@ -27,13 +36,16 @@ export function createStore(file) {
       const data = await read()
       return Object.fromEntries([keys].flat().filter((k) => k in data).map((k) => [k, data[k]]))
     },
-    /** @param {Record<string, unknown>} items */
+    /** Answers with the values it replaced. @param {Record<string, unknown>} items */
     set(items) {
       const write = queue.then(async () => {
         await mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
         const temp = `${file}.tmp`
-        await writeFile(temp, JSON.stringify({ ...(await read()), ...items }), { mode: 0o600 })
+        const data = await read()
+        const old = Object.fromEntries(Object.keys(items).filter((k) => k in data).map((k) => [k, data[k]]))
+        await writeFile(temp, JSON.stringify({ ...data, ...items }), { mode: 0o600 })
         await rename(temp, file)
+        return old
       })
       queue = write.catch(() => {})
       return write

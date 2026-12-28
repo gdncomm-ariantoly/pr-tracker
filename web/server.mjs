@@ -41,7 +41,7 @@ function inject(html, token, file) {
   if (file !== path.join(ROOT, 'pages', 'app.html')) return out
   const script = (/** @type {string} */ name) => `<script type="module" src="/web/${name}"></script>`
   out = out.replace('<script type="module" src="app.js"></script>', `${script('chrome-shim.js')}\n    <script type="module" src="app.js"></script>\n    ${script('background.js')}\n    ${script('review-buttons.js')}`)
-  return out.replace('<span class="spacer"></span>', '<span class="spacer"></span>\n      <a href="/web/jira.html">Jira</a>')
+  return out.replace('<span class="spacer"></span>', '<span class="spacer"></span>\n      <a href="/web/jira.html" target="_blank">Jira</a>')
 }
 
 /**
@@ -53,10 +53,7 @@ export function createApp({ dataFile, token, session, bootstrap, routes = {} }) 
   const store = createStore(dataFile)
   const api = /** @type {typeof routes} */ ({
     '/api/storage/get': (body) => store.get(body.keys),
-    '/api/storage/set': async (body) => {
-      await store.set(body.items)
-      return {}
-    },
+    '/api/storage/set': async (body) => ({ old: await store.set(body.items) }),
     '/api/helper': (body) => handle(body),
     '/api/jira': () => fetchTickets(),
     '/api/jenkins': (body) => jenkinsProxy(body),
@@ -159,5 +156,6 @@ if (isMain()) {
     const launch = path.join(home, 'open.html')
     writeFileSync(launch, `<!doctype html><meta http-equiv="refresh" content="0;url=${url}?k=${bootstrap}">`, { mode: 0o600 })
     execFile('open', [launch], () => {})
+    console.log(`Browser did not open? Use this once: ${url}?k=${bootstrap}`)
   })
 }

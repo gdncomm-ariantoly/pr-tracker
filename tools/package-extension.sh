@@ -43,7 +43,7 @@ zip -q -r "$out" . \
   -x '*/.*' '.*' \
   -x 'node_modules/*' \
   -x 'tests/*' 'test/*' \
-  -x 'tools/*' \
+  -x 'tools/*' 'web/*' '.superpowers/*' \
   -x 'docs/*' 'dist/*' \
   -x 'package.json' 'package-lock.json' 'jsconfig.json' 'tsconfig.json' \
   -x 'README.md' 'CLAUDE.md' 'AGENTS.md' '*.zip' '*.map'

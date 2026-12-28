@@ -25,6 +25,8 @@ export async function fetchTickets({ env = process.env, fetchImpl = fetch } = {}
     return response.json()
   }
 
+  // Search answers 200 and empty to a bad token; only this call says 401.
+  await call('/rest/api/3/myself')
   const fields = /** @type {{id: string, name: string}[]} */ (await call('/rest/api/3/field'))
   const ids = (/** @type {string[]} */ ...names) => names.flatMap((n) => fields.filter((f) => f.name.toLowerCase() === n).map((f) => f.id))
   const pointIds = ids('story points', 'story point estimate')

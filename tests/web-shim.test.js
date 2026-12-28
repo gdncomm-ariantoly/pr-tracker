@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { startBackground } from '../web/background.js'
-import { createChrome } from '../web/chrome-shim.js'
+import { createChrome, createPost } from '../web/chrome-shim.js'
 import { jenkinsProxy } from '../web/proxy.mjs'
 
 function fakeServer() {
@@ -12,8 +12,9 @@ function fakeServer() {
   const data = {}
   return async (/** @type {string} */ url, /** @type {any} */ body) => {
     if (url === '/api/storage/get') return Object.fromEntries([body.keys].flat().filter((k) => k in data).map((k) => [k, data[k]]))
+    const old = Object.fromEntries(Object.keys(body.items).filter((k) => k in data).map((k) => [k, data[k]]))
     Object.assign(data, body.items)
-    return {}
+    return { old }
   }
 }
 
@@ -95,4 +96,15 @@ test('jenkins proxy refuses other hosts', async () => {
   for (const url of ['https://evil.gdn-app.com.example/', 'http://jenkins-build-ci-2.gdn-app.com/', 'https://jenkins-prod-deploy.gdn-app.com/']) {
     await assert.rejects(jenkinsProxy({ url }, fetchImpl), (/** @type {any} */ e) => e.status === 400)
   }
+})
+
+test('a tab left over from a previous run reloads, letting go of the timer', async () => {
+  let reloads = 0
+  const post = createPost({
+    token: () => 'old',
+    fetchImpl: /** @type {typeof fetch} */ (async () => new Response('{"error":"reload the page"}', { status: 403 })),
+    stale: () => reloads++,
+  })
+  await assert.rejects(post('/api/storage/get', {}), /reload the page/)
+  assert.equal(reloads, 1)
 })

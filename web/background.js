@@ -14,7 +14,7 @@ const MAX_SEPARATE = 4
  * @param {{
  *   chrome: any,
  *   locks: {request: (name: string, run: () => Promise<void>) => Promise<unknown>},
- *   notify: (title: string, body: string, url: string | null) => void,
+ *   notify: (title: string, body: string, url: string | null, tag?: string) => void,
  *   refresh: () => Promise<unknown>,
  *   diff?: typeof diffSnapshots,
  *   every?: (run: () => void, ms: number) => () => void,
@@ -40,7 +40,7 @@ export function startBackground({ chrome, locks, notify, refresh, diff = diffSna
       await saveInbox(addEvents(await loadInbox(area), events), area)
       if (!(await loadSettings(area)).notify) return
       if (events.length > MAX_SEPARATE) notify(`${events.length} PR updates`, events.slice(0, 3).map((e) => e.title).join('\n'), null)
-      else for (const e of events) notify(e.title, [e.context, e.message].filter(Boolean).join('\n'), e.url)
+      else for (const e of events) notify(e.title, [e.context, e.message].filter(Boolean).join('\n'), e.url, e.key)
     }
 
     chrome.storage.onChanged.addListener((/** @type {any} */ changes) => {
@@ -57,9 +57,9 @@ if (typeof document !== 'undefined') {
   startBackground({
     chrome,
     locks: navigator.locks,
-    notify: (title, body, url) => {
+    notify: (title, body, url, tag) => {
       if (Notification.permission !== 'granted') return
-      const shown = new Notification(title, { body, icon: '/icons/icon-128.png' })
+      const shown = new Notification(title, { body, tag, icon: '/icons/icon-128.png' })
       shown.onclick = () => (url?.startsWith('https://github.com/') ? window.open(url, '_blank', 'noopener') : window.focus())
     },
     refresh: () => fullRefresh({ jenkinsAllowed: hostAllowed, localSessions, claudeCode, secrets }),

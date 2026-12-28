@@ -15,6 +15,7 @@ const issue = (/** @type {string} */ key, /** @type {object} */ fields = {}) => 
 function fakeJira(pages, sent = []) {
   return /** @type {typeof fetch} */ (
     async (url, init) => {
+      if (String(url).endsWith('/rest/api/3/myself')) return new Response('{}')
       if (String(url).endsWith('/rest/api/3/field')) return new Response(JSON.stringify(FIELDS))
       sent.push(JSON.parse(String(init?.body)))
       return new Response(JSON.stringify(pages[sent.length - 1]))
@@ -65,4 +66,9 @@ test('analyzed PR carries headRefName', () => {
   const empty = { nodes: [] }
   const raw = /** @type {any} */ ({ id: '1', number: 1, title: 't', url: 'u', headRefName: 'feature/TRF-9', author: { login: 'a' }, commits: empty, comments: empty, reviews: empty, reviewThreads: empty })
   assert.equal(analyzePR(raw).headRefName, 'feature/TRF-9')
+})
+
+test('a bad token is reported even when search answers 200 and empty', async () => {
+  const fetchImpl = /** @type {typeof fetch} */ (async (url) => (String(url).endsWith('/myself') ? new Response('', { status: 401 }) : new Response(String(url).endsWith('/field') ? '[]' : '{"issues":[]}')))
+  await assert.rejects(fetchTickets({ env, fetchImpl }), /rejected JIRA_USER/)
 })

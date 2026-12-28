@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -103,4 +103,30 @@ test('the launch link sets the cookie once', async (t) => {
   assert.equal(first.status, 302)
   assert.match(String(first.headers['set-cookie']), /^prt_session=sess; HttpOnly; SameSite=Lax; Path=\/$/)
   assert.equal((await call('/?k=once', { headers })).status, 403)
+})
+
+test('an unreadable data file is an error, never overwritten', async (t) => {
+  const { api, call, dataFile } = await start(t, '{"settings":1}')
+  chmodSync(dataFile, 0o000)
+  const res = await call('/api/storage/set', { method: 'POST', headers: { 'x-app-token': TOKEN }, body: { items: { a: 1 } } })
+  chmodSync(dataFile, 0o600)
+  assert.equal(res.status, 500)
+  assert.deepEqual((await api('/api/storage/get', { keys: 'settings' })).json, { settings: 1 })
+})
+
+test('keeps a copy of a corrupt data file', async (t) => {
+  const { api, dataFile } = await start(t, '{nope')
+  await api('/api/storage/set', { items: { a: 1 } })
+  assert.equal(readFileSync(`${dataFile}.corrupt`, 'utf8'), '{nope')
+})
+
+test('set answers with the values it replaced, one write at a time', async (t) => {
+  const { api } = await start(t)
+  const both = await Promise.all([api('/api/storage/set', { items: { s: 1 } }), api('/api/storage/set', { items: { s: 2 } })])
+  assert.equal(both.filter((r) => r.json.old.s === undefined).length, 1)
+})
+
+test('the Jira link opens a new tab, so refresh keeps running', async (t) => {
+  const { call } = await start(t)
+  assert.ok((await call('/pages/app.html')).text.includes('href="/web/jira.html" target="_blank"'))
 })
