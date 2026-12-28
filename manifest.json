@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "PR Tracker",
-  "version": "0.13.1",
+  "name": "My Dashboard",
+  "version": "0.14.0",
   "description": "Lists your open PRs and PRs awaiting your review, with every human comment and whether it was fixed.",
   "minimum_chrome_version": "116",
   "action": {
-    "default_title": "PR Tracker",
+    "default_title": "My Dashboard",
     "default_popup": "pages/popup.html"
   },
   "icons": {
@@ -30,6 +30,7 @@
     "nativeMessaging"
   ],
   "optional_host_permissions": [
-    "https://*.gdn-app.com/*"
+    "https://*.gdn-app.com/*",
+    "https://*.atlassian.net/*"
   ]
 }

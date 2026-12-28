@@ -1,16 +1,4 @@
-/* The web app's own look, layered over the extension's stylesheet. */
-:root {
-  --bg: #f4f6fa; --card: #ffffff; --fg: #172b4d; --muted: #5e6c84; --line: #dfe3ec;
-  --accent: #0a2a66; --accent-fg: #ffffff; --link: #1d4ed8; --navy: #001f4d;
-  --shadow: 0 1px 2px rgb(23 26 43 / .06), 0 4px 14px rgb(23 26 43 / .05);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1220; --card: #121b2e; --fg: #e6ebf5; --muted: #93a0ba; --line: #243049;
-    --accent: #2755a8; --link: #8fb4ff; --navy: #001a40;
-    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .25);
-  }
-}
+/* The dashboard pages' look, layered over app.css. */
 body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
 button { border-radius: 8px; transition: background-color .12s, border-color .12s; }
 button:hover:not(:disabled) { border-color: var(--accent); }

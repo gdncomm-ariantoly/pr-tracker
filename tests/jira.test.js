@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { analyzePR } from '../lib/analyze.js'
-import { fetchTickets, JQL, linkedPRs } from '../web/jira.mjs'
+import { fetchTickets, JQL, linkedPRs } from '../lib/jira.js'
 
-const env = { JIRA_URL: 'https://x.atlassian.net/', JIRA_USER: 'u', JIRA_TOKEN: 't' }
+const creds = { url: 'https://x.atlassian.net/', user: 'u', token: 't' }
 const FIELDS = [
   { id: 'cf_1', name: 'Story point estimate' },
   { id: 'cf_2', name: 'Story Points' },
@@ -14,10 +14,10 @@ const issue = (/** @type {string} */ key, /** @type {object} */ fields = {}) => 
 /** @param {any[]} pages @param {any[]} [sent] */
 function fakeJira(pages, sent = []) {
   return /** @type {typeof fetch} */ (
-    async (url, init) => {
+    async (url) => {
       if (String(url).endsWith('/rest/api/3/myself')) return new Response('{}')
       if (String(url).endsWith('/rest/api/3/field')) return new Response(JSON.stringify(FIELDS))
-      sent.push(JSON.parse(String(init?.body)))
+      sent.push(Object.fromEntries(new URL(String(url)).searchParams))
       return new Response(JSON.stringify(pages[sent.length - 1]))
     }
   )
@@ -38,26 +38,26 @@ test('maps fields, using the discovered story point and sprint ids', async () =>
     timeoriginalestimate: 7200,
     timespent: 60,
   })
-  const [t] = await fetchTickets({ env, fetchImpl: fakeJira([{ issues: [full] }]) })
+  const [t] = await fetchTickets({ ...creds, fetchImpl: fakeJira([{ issues: [full] }]) })
   assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700', labels: ['l'], components: ['c'], estimate: 7200, spent: 60, remaining: 0, sprints: [{ id: 1, name: 'SP1', state: 'closed' }, { id: 2, name: 'SP2', state: 'active' }] })
 })
 
 test('follows nextPageToken', async () => {
   /** @type {any[]} */
   const sent = []
-  const tickets = await fetchTickets({ env, fetchImpl: fakeJira([{ issues: [issue('A-1')], nextPageToken: 'n' }, { issues: [issue('A-2')] }], sent) })
+  const tickets = await fetchTickets({ ...creds, fetchImpl: fakeJira([{ issues: [issue('A-1')], nextPageToken: 'n' }, { issues: [issue('A-2')] }], sent) })
   assert.deepEqual(tickets.map((t) => t.key), ['A-1', 'A-2'])
   assert.equal(sent[0].jql, JQL)
   assert.equal(sent[1].nextPageToken, 'n')
 })
 
 test('names the missing variable', async () => {
-  await assert.rejects(fetchTickets({ env: { JIRA_URL: 'https://x' } }), /JIRA_USER, JIRA_TOKEN/)
+  await assert.rejects(fetchTickets({ url: 'https://x.atlassian.net' }), /Settings/)
 })
 
 test('401 says the token was rejected', async () => {
   const fetchImpl = /** @type {typeof fetch} */ (async () => new Response('', { status: 401 }))
-  await assert.rejects(fetchTickets({ env, fetchImpl }), /rejected JIRA_USER \/ JIRA_TOKEN/)
+  await assert.rejects(fetchTickets({ ...creds, fetchImpl }), /rejected the Jira email or token/)
 })
 
 test('links by title or branch, case-insensitive, TRF-1 does not match TRF-12', () => {
@@ -74,13 +74,19 @@ test('analyzed PR carries headRefName', () => {
 
 test('a bad token is reported even when search answers 200 and empty', async () => {
   const fetchImpl = /** @type {typeof fetch} */ (async (url) => (String(url).endsWith('/myself') ? new Response('', { status: 401 }) : new Response(String(url).endsWith('/field') ? '[]' : '{"issues":[]}')))
-  await assert.rejects(fetchTickets({ env, fetchImpl }), /rejected JIRA_USER/)
+  await assert.rejects(fetchTickets({ ...creds, fetchImpl }), /rejected the Jira email/)
 })
 
 test('the sprint query includes finished tickets', async () => {
   /** @type {any[]} */
   const sent = []
-  await fetchTickets({ env, scope: 'sprints', fetchImpl: fakeJira([{ issues: [] }], sent) })
+  await fetchTickets({ ...creds, scope: 'sprints', fetchImpl: fakeJira([{ issues: [] }], sent) })
   assert.match(sent[0].jql, /sprint is not EMPTY/)
   assert.ok(!sent[0].jql.includes('statusCategory != Done'))
+})
+
+test('refuses a Jira address outside atlassian.net', async () => {
+  for (const url of ['https://evil.example', 'http://x.atlassian.net', 'https://x.atlassian.net.evil.example']) {
+    await assert.rejects(fetchTickets({ ...creds, url, fetchImpl: async () => assert.fail('must not fetch') }), /atlassian\.net/)
+  }
 })

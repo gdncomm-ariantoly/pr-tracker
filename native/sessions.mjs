@@ -1,11 +1,10 @@
 /** The Claude Code sessions saved on this Mac: list them, and resume one in Terminal. */
-import { execFile } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { findClaude } from '../native/host.mjs'
-import { indexAll } from '../native/scan.mjs'
+import { findClaude } from './host.mjs'
+import { openInTerminal } from './launch.mjs'
+import { indexAll } from './scan.mjs'
 
 export const PROJECTS = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, 'projects') : path.join(homedir(), '.claude', 'projects')
 const LIMIT = 500
@@ -33,7 +32,7 @@ function desktopRecords(dir) {
   return out
 }
 
-/** @type {Map<string, Record<string, import('../native/scan.mjs').FileIndex>>} */
+/** @type {Map<string, Record<string, import('./scan.mjs').FileIndex>>} */
 const caches = new Map()
 
 /** Only changed transcripts are re-read. @param {string} root */
@@ -66,19 +65,11 @@ export function resumeTarget(root, sessionId) {
 
 const quote = (/** @type {string} */ s) => `'${s.replaceAll("'", `'\\''`)}'`
 
-/** @param {string} scripts  where launch scripts go @returns {Record<string, (body: any) => Promise<unknown>>} */
-export function sessionRoutes(scripts) {
-  return {
-    '/api/sessions': async () => listSessions(),
-    '/api/sessions/resume': async (body) => {
-      const { sessionId, cwd } = resumeTarget(PROJECTS, body.sessionId)
-      const claude = findClaude()
-      if (!claude) throw new Error('the claude command was not found on this Mac')
-      await mkdir(scripts, { recursive: true, mode: 0o700 })
-      const file = path.join(scripts, `resume-${sessionId}.command`)
-      await writeFile(file, `#!/bin/zsh\ncd ${quote(cwd)} || exit 1\nexec ${quote(claude)} --resume ${quote(sessionId)}\n`, { mode: 0o700 })
-      await new Promise((resolve, reject) => execFile('open', ['-a', 'Terminal', file], (error) => (error ? reject(new Error(`Terminal did not open: ${error.message}`)) : resolve(undefined))))
-      return {}
-    },
-  }
+/** Resume one saved session in Terminal. @param {unknown} id */
+export async function resumeSession(id) {
+  const { sessionId, cwd } = resumeTarget(PROJECTS, id)
+  const claude = findClaude()
+  if (!claude) throw new Error('the claude command was not found: re-run the helper install command')
+  await openInTerminal(`resume-${sessionId}`, `#!/bin/zsh\ncd ${quote(cwd)} || exit 1\nexec ${quote(claude)} --resume ${quote(sessionId)}\n`)
+  return { ok: true }
 }

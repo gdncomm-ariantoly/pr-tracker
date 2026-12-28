@@ -118,23 +118,13 @@ Clicking a notification opens that comment on GitHub. More than 4 updates at onc
 
 ![screenshot](docs/screenshot.png)
 
-## My Dashboard: the web app (no extension)
+## Menu, Jira and Claude
 
-The same dashboard as a local page, plus Claude reviews and a Jira page.
+The dashboard is called **My Dashboard**, with a menu under the name: **PR**, **OrgSignals**, **Jira**, **Claude Sessions**, **Settings** (a page, not a pop-up).
 
-```sh
-npm run web      # http://127.0.0.1:4777, Ctrl+C to stop
-```
-
-- **Settings:** enter the GitHub (and Jenkins) token again; the web app keeps its own, in `~/.pr-tracker-web/data.json` or Keychain service `com.gdncomm.pr-tracker-web`.
-- **Claude buttons** start a normal, saved session: **Code review** on every PR (`/growth-review:code-review`), **Check comments** on your own PRs (`/pr-comments`, needs a clone under `~/Repository`), **Assess** on Jira tickets (`/dev-assessment-e2e`). Settings chooses Terminal (starts at once) or the Claude app (pre-filled, you press Enter).
-- **Review command** (Settings) changes what Code review sends; `{url}` is the PR.
-- **Jira → Dashboard** shows one sprint of your tickets: story points, original estimate, time spent and remaining, by status, label, component and version.
-- The side menu holds **PR**, **OrgSignals**, **Jira**, **Claude Sessions** and **Settings**.
-- **Claude Sessions** lists the sessions saved on this Mac, newest first (archived ones folded into a group), with **Resume in Terminal** and **Copy command**.
-- **Jira** shows all open tickets assigned to you as a board or a list. Start the app from a shell with `JIRA_URL`, `JIRA_USER` and `JIRA_TOKEN` set.
-- Only the browser that `npm run web` opens can use the app (it gets a private cookie, new on every start, so reload old tabs from the new one after a restart). For another browser, restart the app with that one as default.
-- Refresh and notifications run only while a tab is open. macOS only.
+- **Claude buttons** (need the helper, v5: re-run `sh native/install.sh <extension-id>`): **Code review** on every PR (`/growth-review:code-review`), **Check comments** on your own PRs (`/pr-comments`, needs a clone under `~/Repository`), **Assess** on Jira tickets (`/dev-assessment-e2e`). They start a normal saved session in Terminal, or pre-fill the Claude app (Settings).
+- **Claude Sessions** lists the sessions saved on this Mac, archived ones folded into a group, with **Resume in Terminal** and **Copy command**.
+- **Jira** shows your open tickets as a board or a list, and **Dashboard** shows one sprint: story points, time, status, label, component, version. In Settings enter the site (`https://<site>.atlassian.net`), your email and an API token, then **Save Jira** and accept Chrome's prompt.
 
 ## Install
 
@@ -208,6 +198,7 @@ never loaded, or CSS that quietly defeated `element.hidden`.
 | `alarms` | Periodic refresh for the badge and notifications |
 | `notifications` | Desktop alerts for new comments, approvals, review requests and fixes |
 | host `https://api.github.com/*` | The one GraphQL call that fetches the PRs |
+| optional host `https://*.atlassian.net/*` | Only once you save a Jira API token: reads your tickets with it |
 | optional host `https://*.gdn-app.com/*` | Only once you save a Jenkins API token: reads each PR's last build from Jenkins with it |
 
 ## Limits

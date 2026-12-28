@@ -1,9 +1,8 @@
 /** Paints the summary tiles from the stored snapshot, and keeps them current. */
 import { applyOverrides } from '../lib/overrides.js'
 import { loadOverrides, loadSnapshot } from '../lib/store.js'
-import { summarize } from './summary.js'
+import { summarize } from '../lib/summary.js'
 
-const chrome = /** @type {any} */ (globalThis).chrome
 const tiles = document.createElement('section')
 tiles.className = 'tiles'
 tiles.setAttribute('aria-label', 'What needs you')

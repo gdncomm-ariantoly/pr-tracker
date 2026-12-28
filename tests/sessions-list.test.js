@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { activeItem } from '../web/nav.js'
-import { listSessions, resumeTarget } from '../web/sessions.mjs'
+import { activeItem } from '../pages/nav.js'
+import { listSessions, resumeTarget } from '../native/sessions.mjs'
 
 const A = '11111111-1111-1111-1111-111111111111'
 const B = '22222222-2222-2222-2222-222222222222'
@@ -37,8 +37,8 @@ test('resumes only a known session, in its own folder', () => {
 test('the menu marks where you are', () => {
   assert.equal(activeItem('/pages/app.html', 'toReview'), 'pr')
   assert.equal(activeItem('/pages/app.html', 'signals'), 'orgsignals')
-  assert.equal(activeItem('/web/jira.html', ''), 'jira')
-  assert.equal(activeItem('/web/sessions.html', ''), 'sessions')
+  assert.equal(activeItem('/pages/jira.html', ''), 'jira')
+  assert.equal(activeItem('/pages/sessions.html', ''), 'sessions')
 })
 
 test('marks sessions archived in the desktop app and uses its title', () => {

@@ -1,10 +1,10 @@
 /** The session table. Titles come from transcripts: textContent only. */
 import { resumeCommand } from '../lib/sessions.js'
-import { post } from './chrome-shim.js'
+import { helper } from './actions.js'
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id))
 const filter = /** @type {HTMLInputElement} */ ($('filter'))
-/** @type {ReturnType<import('./sessions.mjs').listSessions>} */
+/** @type {ReturnType<import('../native/sessions.mjs').listSessions>} */
 let sessions = []
 let showArchived = false
 
@@ -54,7 +54,7 @@ function paint() {
       const actions = row.insertCell()
       actions.className = 'nowrap'
       actions.append(
-        button('Resume in Terminal', () => post('/api/sessions/resume', { sessionId: s.sessionId })),
+        button('Resume in Terminal', () => helper({ type: 'resume', sessionId: s.sessionId })),
         ' ',
         button('Copy command', () => navigator.clipboard.writeText(resumeCommand(s.sessionId, s.cwd))),
       )
@@ -82,7 +82,7 @@ async function load() {
   $('count').textContent = 'Loading…'
   $('error').hidden = true
   try {
-    sessions = await post('/api/sessions', {})
+    sessions = (await helper({ type: 'sessions-list' })).sessions
     paint()
   } catch (error) {
     $('count').textContent = ''

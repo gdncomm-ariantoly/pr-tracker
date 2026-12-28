@@ -1,4 +1,4 @@
-# PR Tracker
+# My Dashboard (PR Tracker)
 
 Manifest V3 Chrome extension: a dashboard of the user's open PRs and PRs awaiting their review on github.com (gdncomm org), with every human comment and whether it was fixed. Optional extras: Jenkins build status, Claude judging/summaries through a local Claude Code helper, links to local Claude Code sessions. `README.md` is the user-facing spec of every feature; read it before changing behavior.
 
@@ -12,7 +12,7 @@ Whenever a change adds, removes or renames a module, command, setting, permissio
 
 | Path | Role |
 |---|---|
-| `manifest.json` | MV3 manifest. Permissions: `storage`, `alarms`, `notifications`; host `api.github.com`; optional `nativeMessaging` and `*.gdn-app.com` (Jenkins) |
+| `manifest.json` | MV3 manifest. Permissions: `storage`, `alarms`, `notifications`; host `api.github.com`; optional `nativeMessaging`, `*.gdn-app.com` (Jenkins) and `*.atlassian.net` (Jira) |
 | `background.js` | Service worker: opens the dashboard (reusing its tab via `runtime.getContexts`; `tabs.query({url})` needs the `tabs` permission we don't ask for), answers the pop-up's `open-app` / `refresh` messages, refresh alarm, badge, desktop notifications, Updates inbox writes. Not persistent: listeners registered synchronously at top level, all state in storage |
 | `platform.js` | The few `chrome.*` calls (permissions, native messaging) handed to `lib/refresh.js`, kept out of `lib/` |
 | `lib/` | Pure logic, no `chrome.*`; `fetch`, storage and helper round trips are injected so everything runs under `node --test` |
@@ -33,7 +33,10 @@ Whenever a change adds, removes or renames a module, command, setting, permissio
 | `pages/popup.html`, `popup.js`, `popup.css` | Toolbar pop-up (`action.default_popup`; fixed 400×540 document, since Chrome sizes a pop-up to its content, and only the list scrolls): compact To review / My PRs from the stored snapshot, rows link to GitHub, ↻ and Open full page go through the worker; no token yet: opens the full page |
 | `pages/tokens.css` | Colour tokens (light/dark) shared by `app.css` and `popup.css` |
 | `pages/markdown.js` | Renders GitHub `bodyHTML` through an allowlist, parsed inert; never trust remote HTML |
-| `web/` | Local web app (`npm run web`, 127.0.0.1:4777) reusing `pages/` and `lib/`: `server.mjs` (static + API, Host/Origin/token guard), `store.mjs` (storage file `~/.pr-tracker-web/data.json`, adds key `reviewCommand`), `chrome-shim.js` (the `chrome.*` calls the page uses), `background.js` (service-worker duties in one tab), `theme.css` (web-only look over `app.css`), `summary.js` + `summary-tiles.js` (counts above the list), `proxy.mjs` (Jenkins), `review.mjs` (what each Claude button runs) + `actions.js` + `review-buttons.js`, `stats.js` + `jira-dashboard.js` (sprint statistics); storage key `claudeTarget`, `jira.mjs` + `jira*.{html,js,css}`, `sessions.mjs` + `sessions*.{html,js}` (saved sessions, resume), `nav.js` (top menu on every page; turns the Settings pop-up into a page). A new `chrome.*` call in `pages/` needs adding to the shim. Keychain service `com.gdncomm.pr-tracker-web` |
+| `pages/nav.js`, `theme.css`, `claude-buttons.js`, `actions.js`, `summary-tiles.js`, `settings-extra.js` | Menu under the app name, navy look over `app.css`, Claude buttons (messages to the helper), counts above the list, Claude / Jira settings (storage keys `reviewCommand`, `claudeTarget`, `jira`) |
+| `pages/jira*.{html,js,css}`, `jira-store.js`, `sessions*.{html,js}` | Jira board / list / sprint dashboard; saved Claude Code sessions |
+| `lib/jira.js`, `jira-links.js`, `stats.js`, `summary.js` | Jira REST (GET, `*.atlassian.net` only), ticket–PR links, sprint statistics, "what needs me" counts |
+| `native/launch.mjs`, `sessions.mjs` | Helper messages `claude` (Terminal or desktop link), `sessions-list`, `resume`; prompts are built from checked values only |
 | `native/` | Local native-messaging helper: `host.mjs` (sessions scan; runs `claude -p` with no tools, only after `claude auth status` shows a Team/Enterprise plan or Bedrock/Vertex; Keychain `secret-get/set/delete` via `/usr/bin/security`), `scan.mjs`, `claude-code-hook.mjs`, `install.sh` (writes the gitignored `host-run.sh` launcher and the Chrome host manifest) |
 | `tests/` | `node --test` unit tests, `tests/fixtures/` sample GraphQL data |
 | `tools/` | Browser verification (Playwright), packaging, icon and screenshot generation; `tools/fixture.mjs` replays the sample data with its dates moved to today so it never goes Stale |
@@ -51,8 +54,7 @@ Whenever a change adds, removes or renames a module, command, setting, permissio
 ```sh
 npm test                        # unit tests, no browser
 npm run typecheck               # tsc --noEmit over JSDoc types
-npm run verify                  # real Chromium: tools/verify-extension.mjs, verify-jenkins.mjs, verify-web.mjs
-node tools/verify-web.mjs       # the web app in real Chromium, GitHub / Jira / Terminal stubbed
+npm run verify                  # real Chromium: tools/verify-extension.mjs + tools/verify-jenkins.mjs
 node tools/verify-claude.mjs    # Claude judging through the real helper and a stand-in claude CLI
 node tools/verify-sessions.mjs  # native helper end to end: sessions + Summarize
 ```
@@ -77,7 +79,7 @@ Real-data check: `gh api graphql --input <(node tools/print-query.mjs) > /tmp/da
 - Keep `chrome.*` out of `lib/`; inject dependencies so tests run in Node.
 - Service worker holds no in-memory state that matters; everything persists in `chrome.storage.local`.
 - GitHub facts (resolved thread, outdated code) are never overruled by Claude.
-- Tokens (GitHub, Jenkins) live in `chrome.storage.local`, or in the macOS Keychain via the helper (storage then holds `@keychain`), and go only to their own host. Optional host permissions are requested only when the feature is enabled.
+- Tokens (GitHub, Jenkins, Jira) live in `chrome.storage.local`, or in the macOS Keychain via the helper (storage then holds `@keychain`), and go only to their own host. Optional host permissions are requested only when the feature is enabled.
 - Comment HTML goes through `pages/markdown.js`; do not insert remote HTML directly.
 
 ## Security considerations

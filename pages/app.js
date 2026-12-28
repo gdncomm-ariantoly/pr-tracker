@@ -1308,7 +1308,11 @@ const settingsDialog = /** @type {HTMLDialogElement} */ ($('settings-dialog'))
 /** Open Settings as a pop-up. @param {string} [focus]  id of the field to start in */
 function openSettings(focus) {
   showSettingsError(null)
-  if (!settingsDialog.open) settingsDialog.showModal()
+  // A page, not a pop-up: it takes over the view until another menu item closes it.
+  if (!settingsDialog.open) {
+    settingsDialog.show()
+    document.body.classList.add('view-settings')
+  }
   $('toggle-settings').setAttribute('aria-expanded', 'true')
   if (focus) input(focus).focus()
 }
@@ -1321,15 +1325,9 @@ function showSettingsError(message) {
 }
 
 $('toggle-settings').addEventListener('click', () => openSettings())
-$('settings-close').addEventListener('click', () => settingsDialog.close())
-settingsDialog.addEventListener('close', () => $('toggle-settings').setAttribute('aria-expanded', 'false'))
-// A click on the dimmed backdrop closes it; the form fills the dialog, so only
-// the backdrop targets the dialog itself. Both ends must be outside, so a text
-// selection dragged out of a field doesn't close it.
-let pressedOutside = false
-settingsDialog.addEventListener('pointerdown', (event) => (pressedOutside = event.target === settingsDialog))
-settingsDialog.addEventListener('click', (event) => {
-  if (pressedOutside && event.target === settingsDialog) settingsDialog.close()
+settingsDialog.addEventListener('close', () => {
+  $('toggle-settings').setAttribute('aria-expanded', 'false')
+  document.body.classList.remove('view-settings')
 })
 
 $('settings').addEventListener('submit', async (event) => {

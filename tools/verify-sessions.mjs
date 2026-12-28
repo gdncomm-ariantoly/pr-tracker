@@ -109,9 +109,10 @@ try {
   const marked = card.locator('.finding .cc:not([hidden])').first()
   check('the comment carrying the marker says Claude Code', (await marked.count()) === 1 && ((await marked.textContent()) ?? '') === 'Claude Code')
   check('and resumes in the project the helper knows', ((await marked.getAttribute('title')) ?? '').startsWith(`cd '/work/api' && claude --resume ${SESSION}`))
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   check('Settings says the helper is connected', ((await page.textContent('#cc-status')) ?? '').startsWith('Connected — sessions are looked up'), (await page.textContent('#cc-status')) ?? '')
-  await page.click('#settings-close')
+  await page.click('.side a[data-nav=pr]')
 
   console.log('\nPR Tracker — Summarize via Claude Code')
   const ask = card.locator('.ai-ask:not([hidden])')
@@ -135,7 +136,8 @@ try {
     await page.waitForFunction(() => document.querySelector('#refresh')?.textContent === 'Refresh')
   }
   const openSettings = async () => {
-    if (await page.isHidden('#settings')) await page.click('#toggle-settings')
+    if (await page.isHidden('#settings')) await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   }
   await openSettings()
   check('the Keychain option is offered once the helper is connected', await page.isEnabled('#keychain'))

@@ -28,6 +28,8 @@ import { spawn } from 'node:child_process'
 import { accessSync, chmodSync, constants, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
+import { launchClaude } from './launch.mjs'
+import { listSessions, resumeSession } from './sessions.mjs'
 import { fileURLToPath } from 'node:url'
 
 import { indexAll, sessionsFor } from './scan.mjs'
@@ -37,14 +39,14 @@ const CACHE = process.env.PR_TRACKER_CACHE || path.join(homedir(), '.cache', 'pr
 /** PR Tracker's own repo: its sessions mention PRs as test data, not as work on them. */
 const SELF = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-export const VERSION = 4
+export const VERSION = 5
 /** Claude.ai plans that are a company's, not a person's. */
 export const COMPANY_PLANS = new Set(['team', 'enterprise'])
 /** Keychain item service; the account is the secret's name. */
 export const KEYCHAIN_SERVICE = 'com.gdncomm.pr-tracker'
-const SECRET_NAMES = new Set(['github', 'jenkins'])
+const SECRET_NAMES = new Set(['github', 'jenkins', 'jira'])
 /** GitHub and Jenkins tokens: letters, digits, _ - . : — nothing that needs quoting. */
-const SECRET_VALUE = /^[A-Za-z0-9_.:-]{1,512}$/
+const SECRET_VALUE = /^[A-Za-z0-9_.:=-]{1,512}$/
 /** A judge run longer than this is killed. */
 const JUDGE_TIMEOUT_MS = 4 * 60 * 1000
 
@@ -225,6 +227,10 @@ export function handle(request, root = ROOT, cacheFile = CACHE) {
   if (request?.type === 'ping') return claudeAccount().then((account) => ({ ok: true, version: VERSION, claude: !!findClaude(), keychain: true, account }))
   if (/^secret-(?:get|set|delete)$/.test(String(request?.type))) return secret(request)
   if (request?.type === 'judge') return judge(request)
+  const reason = (/** @type {unknown} */ error) => ({ ok: false, error: error instanceof Error ? error.message : String(error) })
+  if (request?.type === 'claude') return launchClaude(request).catch(reason)
+  if (request?.type === 'sessions-list') return { ok: true, sessions: listSessions() }
+  if (request?.type === 'resume') return resumeSession(request.sessionId).catch(reason)
   if (request?.type !== 'sessions' || !Array.isArray(request.prs)) return { ok: false, error: 'unknown request' }
   /** @type {Record<string, import('./scan.mjs').FileIndex>} */
   let cache = {}

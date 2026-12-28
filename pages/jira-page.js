@@ -1,10 +1,12 @@
 /** The Jira table. Ticket text goes in through textContent only. */
-import { post } from './chrome-shim.js'
 import { actionButton } from './actions.js'
 import { paintDashboard } from './jira-dashboard.js'
-import { linkedPRs } from './jira-links.js'
+import { fetchTickets } from '../lib/jira.js'
+import { linkedPRs } from '../lib/jira-links.js'
+import { loadSnapshot } from '../lib/store.js'
+import { jiraCredentials } from './jira-store.js'
 
-/** @typedef {import('./jira.mjs').Ticket} Ticket */
+/** @typedef {import('../lib/jira.js').Ticket} Ticket */
 
 const COLUMNS = /** @type {[keyof Ticket | 'prs', string][]} */ ([
   ['key', 'Key'], ['summary', 'Summary'], ['status', 'Status'], ['type', 'Type'], ['priority', 'Priority'], ['points', 'Points'],
@@ -71,7 +73,7 @@ let inSprints = null
 async function dashboard() {
   if (!inSprints) {
     $('dashboard').textContent = 'Loading…'
-    inSprints = await post('/api/jira', { scope: 'sprints' })
+    inSprints = await fetchTickets({ ...(await jiraCredentials()), scope: 'sprints' })
   }
   paintDashboard($('dashboard'), inSprints ?? [])
 }
@@ -171,9 +173,9 @@ async function load() {
   $('count').textContent = 'Loading…'
   $('error').hidden = true
   try {
-    const { snapshot } = await post('/api/storage/get', { keys: 'snapshot' })
+    const snapshot = await loadSnapshot()
     prs = [...(snapshot?.mine ?? []), ...(snapshot?.toReview ?? [])]
-    tickets = await post('/api/jira', {})
+    tickets = await fetchTickets(await jiraCredentials())
     paint()
   } catch (error) {
     $('count').textContent = ''

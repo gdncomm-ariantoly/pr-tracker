@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { sprintList, summarizeSprint } from '../web/stats.js'
+import { sprintList, summarizeSprint } from '../lib/stats.js'
 
 const sp = (/** @type {number} */ id, /** @type {string} */ state) => ({ id, name: `SP${id}`, state })
 const t = (/** @type {object} */ over) => /** @type {any} */ ({ category: 'new', status: 'Open', points: null, labels: [], components: [], fixVersions: [], estimate: 0, spent: 0, remaining: 0, sprints: [], ...over })

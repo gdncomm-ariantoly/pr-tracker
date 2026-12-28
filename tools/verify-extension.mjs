@@ -24,7 +24,7 @@ const ROOT = path.dirname(fileURLToPath(new URL('.', import.meta.url)))
 
 /** Directories to load, by the `name` in each manifest. */
 const EXTENSIONS = {
-  'PR Tracker': process.env.EXTENSION_DIR ?? ROOT,
+  'My Dashboard': process.env.EXTENSION_DIR ?? ROOT,
 }
 
 const HEADED = process.argv.includes('--headed')
@@ -160,26 +160,18 @@ async function verify(context, id) {
   })
 
   const { page, errors } = await openPage(context, `chrome-extension://${id}/pages/app.html`)
-  await page.waitForSelector('#empty:not([hidden])')
+  await page.waitForSelector('#empty:not([hidden])', { state: 'attached' })
+  await page.waitForSelector('#settings-dialog[open]')
   check('page loads with no console errors', errors.length === 0, errors[0])
   check('first run opens Settings (no token yet)', await page.isVisible('#settings'))
   const modal = () => page.evaluate(() => /** @type {HTMLDialogElement} */ (document.getElementById('settings-dialog')).matches(':modal'))
-  check('Settings is a pop-up over the dashboard', await modal())
-  const box = await page.locator('#settings-dialog').boundingBox()
-  const vw = page.viewportSize()?.width ?? 0
-  check('the pop-up is centred and fits the window', !!box && box.x > 0 && box.x + box.width < vw && Math.abs(box.x - (vw - box.x - box.width)) < 4, JSON.stringify(box))
-  await page.keyboard.press('Escape')
-  // The dialog's close event, which resets aria-expanded, is queued as a task.
-  await page.waitForFunction(() => document.getElementById('toggle-settings')?.getAttribute('aria-expanded') === 'false', null, { timeout: 2000 }).catch(() => {})
-  check('Esc closes it', !(await page.isVisible('#settings')) && (await page.getAttribute('#toggle-settings', 'aria-expanded')) === 'false')
-  await page.click('#toggle-settings')
-  check('the Settings button opens it again', await modal())
-  await page.mouse.click(5, (page.viewportSize()?.height ?? 600) - 5)
-  check('a click on the backdrop closes it', !(await page.isVisible('#settings')))
-  await page.click('#toggle-settings')
-  await page.click('#settings-close')
-  check('× closes it', !(await page.isVisible('#settings')))
-  await page.click('#toggle-settings')
+  check('Settings is a page, not a pop-up', !(await modal()) && !(await page.isVisible('#refresh')))
+  await page.click('.side a[data-nav=pr]')
+  await page.waitForSelector('#refresh', { state: 'visible' })
+  check('PR in the menu leaves it', await page.isVisible('#refresh'))
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
+  check('Settings in the menu opens it again', await page.isVisible('#jira-url'))
   check('Settings has no Jenkins job link field', (await page.locator('#jenkins').count()) === 0)
   check('no request made without a token', authHeaders.length === 0)
 
@@ -568,7 +560,8 @@ async function verify(context, id) {
 
   // Turning notifications off in Settings silences the next update.
   await worker.evaluate(() => chrome.notifications.getAll().then((all) => Promise.all(Object.keys(all).map((id) => chrome.notifications.clear(id)))))
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   await page.uncheck('#notify')
   await page.click('#settings button[type=submit]')
   await page.waitForFunction(() => document.querySelector('#refresh')?.textContent === 'Refresh')
@@ -586,7 +579,8 @@ async function verify(context, id) {
   await page.waitForFunction(() => document.querySelector('#refresh')?.textContent === 'Refresh')
 
   // Watched repos: their PRs join To review, labelled, without a review request.
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   await page.fill('#watched', 'api, https://github.com/acme/web')
   await page.click('#settings button[type=submit]')
   await page.waitForFunction(() => document.querySelector('#refresh')?.textContent === 'Refresh')
@@ -612,7 +606,8 @@ async function verify(context, id) {
   await page.click('#tab-mine')
   check('the filter only shows on To review', await page.isHidden('#watched-filter'))
   await page.click('#tab-toReview')
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   check('Settings shows the list back, gdncomm/ dropped', (await page.inputValue('#watched')) === 'api, acme/web')
   const watchedBeforeClear = watchedQueries.length
   await page.fill('#watched', '')
@@ -684,11 +679,25 @@ async function verify(context, id) {
     return cards.length < 2 || cards[1].getBoundingClientRect().top - cards[0].getBoundingClientRect().bottom >= 6
   }))
 
+  // My Dashboard: the menu, the Claude buttons and the other two pages.
+  await page.click('#tab-toReview')
+  check('every PR card has a Code review button', (await page.locator('article.pr >> text=Code review').count()) === (await page.locator('article.pr').count()))
+  await page.locator('article.pr >> text=Code review').first().click({ force: true })
+  await page.waitForSelector('#error:not([hidden])')
+  check('without the helper the button says to connect it', ((await page.textContent('#error')) ?? '').includes('connect the Claude Code helper'))
+  for (const [file, ready] of /** @type {const} */ ([['jira.html', '#error:not([hidden])'], ['sessions.html', '#error:not([hidden])']])) {
+    const other = await openPage(context, `chrome-extension://${id}/pages/${file}`)
+    await other.page.waitForSelector(ready)
+    check(`${file} loads with the menu and names what is missing`, (await other.page.locator('.side a').count()) === 5 && /Settings|helper/.test((await other.page.textContent('#error')) ?? '') && other.errors.length === 0, other.errors[0])
+    await other.page.close()
+  }
+
   // The OrgSignals tab: the sprint scorecard.
-  const sprintTab = page.locator('#tab-signals')
-  check('an OrgSignals tab, showing the overall score', (await sprintTab.isVisible()) && /^\d+(\.\d)?$/.test((await page.textContent('#n-signals')) ?? ''), (await page.textContent('#n-signals')) ?? '')
+  const sprintTab = page.locator('.side a[data-nav=orgsignals]')
+  check('an OrgSignals menu item, showing the overall score', (await sprintTab.isVisible()) && /^OrgSignals \d+(\.\d)?$/.test((await sprintTab.textContent()) ?? ''), (await sprintTab.textContent()) ?? '')
   await sprintTab.click()
   const sprint = page.locator('#sprint')
+  await page.waitForSelector('#sprint .sprint-cat')
   check('it lists the four categories', (await sprint.locator('.sprint-cat').count()) === 4)
   check('all 13 scored metrics, plus 3 inside cycle time', (await sprint.locator('.sprint-cat .sig-row').count()) === 13 && (await sprint.locator('.sprint-context .sig-row').count()) === 3)
   check('only PRs into release/* count', (await sprint.locator('.sprint-prs tr').count()) === 3 && (await sprint.locator('.sprint-prs a', { hasText: '#503' }).count()) === 0)
@@ -734,16 +743,19 @@ async function verify(context, id) {
   check('the scorecard fits a phone-width window', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), String(await page.evaluate(() => document.documentElement.scrollWidth)))
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.reload()
+  await page.waitForSelector('#sprint .sprint-cat', { state: 'attached' })
   check('the tab survives a reload', (await page.getAttribute('#tab-signals', 'aria-selected')) === 'true' && (await page.locator('#sprint .sprint-cat').count()) === 4)
   await page.click('#tab-mine')
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   check('the switch is on by default', await page.isChecked('#signals'))
   await page.uncheck('#signals')
   await page.click('#settings button[type=submit]')
   await page.waitForFunction(() => document.querySelector('#refresh')?.textContent === 'Refresh')
   check('switching it off removes the button', (await sigBtn.count()) === 0)
-  check('and the OrgSignals tab', await page.isHidden('#tab-signals'))
-  await page.click('#toggle-settings')
+  check('and the OrgSignals menu item', await page.isHidden('.side a[data-nav=orgsignals]'))
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   await page.check('#signals')
   await page.click('#settings button[type=submit]')
   await page.waitForFunction(() => document.querySelector('#refresh')?.textContent === 'Refresh')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { summarize } from '../web/summary.js'
+import { summarize } from '../lib/summary.js'
 
 const pr = (/** @type {number} */ pending, /** @type {string | null} */ decision = null, /** @type {string | null} */ build = null) =>
   /** @type {any} */ ({ findings: [], counts: { pending }, reviewDecision: decision, build: build && { state: build } })

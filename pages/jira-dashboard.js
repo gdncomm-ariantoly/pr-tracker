@@ -1,5 +1,5 @@
 /** The statistics view: one sprint's totals and where they went. */
-import { sprintList, summarizeSprint } from './stats.js'
+import { sprintList, summarizeSprint } from '../lib/stats.js'
 
 const MEASURES = /** @type {const} */ ([['points', 'Story points'], ['count', 'Tickets'], ['hours', 'Estimated hours']])
 const GROUPS = /** @type {const} */ ([['status', 'By status'], ['label', 'By label'], ['component', 'By component'], ['version', 'By version']])
@@ -12,7 +12,7 @@ function el(tag, className, text) {
   return node
 }
 
-/** @param {HTMLElement} root @param {import('./jira.mjs').Ticket[]} tickets */
+/** @param {HTMLElement} root @param {import('../lib/jira.js').Ticket[]} tickets */
 export function paintDashboard(root, tickets) {
   const sprints = sprintList(tickets)
   if (!sprints.length) return root.replaceChildren(el('p', 'muted', 'No tickets of yours in a sprint in the last year.'))

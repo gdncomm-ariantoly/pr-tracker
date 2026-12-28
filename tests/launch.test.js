@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { desktopLink, findClone, launchScript, parseTarget } from '../web/review.mjs'
+import { desktopLink, findClone, launchScript, parseTarget } from '../native/launch.mjs'
 
 const temp = () => mkdtempSync(path.join(tmpdir(), 'prt-review-'))
 

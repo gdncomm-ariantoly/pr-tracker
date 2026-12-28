@@ -89,7 +89,8 @@ try {
   await page.click('#tab-mine')
 
   console.log('\nPR Tracker — Claude')
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   check('no API key field any more: Claude runs through Claude Code only', (await page.locator('#claude-key, #claude-via').count()) === 0)
   check('Sonnet 5 is the default model, and there is no automatic asking', (await page.inputValue('#claude-model')) === 'claude-sonnet-5' && (await page.locator('#claude-auto').count()) === 0)
   await page.click('#settings button[type=submit]')
@@ -110,7 +111,8 @@ try {
   check('the answer survives a refresh without a new call', runs().length === 1 && ((await pinned.locator('.ai-summary-text').textContent()) ?? '').startsWith('Claude summary'))
 
   // A new model changes what the answer would be: kept, marked outdated, still not re-asked.
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   await page.selectOption('#claude-model', 'claude-opus-5-5')
   await page.click('#settings button[type=submit]')
   await settled()
@@ -161,7 +163,8 @@ try {
   // Signed in with a personal plan: nothing goes to Claude, and Settings says why.
   signIn('pro')
   const runsBefore = runs().length
-  await page.click('#toggle-settings')
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
   await page.waitForFunction(() => (document.querySelector('#claude-account')?.textContent ?? '').includes('personal'))
   check('Settings names the account and why it is refused', ((await page.textContent('#claude-account')) ?? '').includes('personal Pro plan'), (await page.textContent('#claude-account')) ?? '')
   await page.selectOption('#claude-model', 'claude-haiku-4-5') // new model: every PR would be asked again

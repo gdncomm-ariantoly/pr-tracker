@@ -1,11 +1,11 @@
 /** The side menu, on every page. PR and OrgSignals are views of the dashboard page. */
 
-const APP = '/pages/app.html'
+const APP = '/pages/app.html' // absolute within the extension's own origin
 const ITEMS = /** @type {const} */ ([
   ['pr', 'PR', `${APP}#pr`],
   ['orgsignals', 'OrgSignals', `${APP}#orgsignals`],
-  ['jira', 'Jira', '/web/jira.html'],
-  ['sessions', 'Claude Sessions', '/web/sessions.html'],
+  ['jira', 'Jira', '/pages/jira.html'],
+  ['sessions', 'Claude Sessions', '/pages/sessions.html'],
   ['settings', 'Settings', `${APP}#settings`],
 ])
 
@@ -23,7 +23,7 @@ function start() {
   const brand = document.createElement('div')
   brand.className = 'brand'
   const logo = document.createElement('img')
-  logo.src = '/web/logo.svg'
+  logo.src = '../icons/icon-48.png'
   logo.alt = ''
   brand.append(logo, 'My Dashboard')
   const links = ITEMS.map(([id, label, href]) => {
@@ -46,7 +46,11 @@ function start() {
     const active = settings ? 'settings' : activeItem(location.pathname, selected())
     for (const a of links) a.toggleAttribute('aria-current', a.dataset.nav === active)
     const signals = document.getElementById('tab-signals')
-    if (signals) links[1].hidden = signals.hidden
+    if (!signals) return
+    links[1].hidden = signals.hidden
+    const score = document.getElementById('n-signals')?.textContent ?? ''
+    const label = score ? `OrgSignals ${score}` : 'OrgSignals'
+    if (links[1].textContent !== label) links[1].textContent = label
   }
   /** Act on #pr / #orgsignals / #settings, then clear it so the same link works again. */
   const route = () => {
@@ -59,29 +63,12 @@ function start() {
     history.replaceState(null, '', APP)
     mark()
   }
-  // Settings is a page here: the extension's pop-up is opened in place instead,
-  // whoever asks for it (the menu, first run, the Jenkins banner).
   const dialog = /** @type {HTMLDialogElement | null} */ (document.getElementById('settings-dialog'))
-  if (dialog) {
-    const modal = dialog.matches(':modal')
-    if (modal) dialog.close()
-    dialog.classList.add('as-page')
-    dialog.showModal = () => {
-      dialog.show()
-      document.body.classList.add('view-settings')
-      mark()
-    }
-    dialog.addEventListener('close', () => {
-      document.body.classList.remove('view-settings')
-      mark()
-    })
-    // The pop-up closes on a click outside its form; a page must not.
-    dialog.addEventListener('click', (event) => event.target === dialog && event.stopImmediatePropagation(), { capture: true })
-    if (modal) dialog.showModal()
-  }
+  // Opened by the page itself too (first run, the Jenkins banner).
+  if (dialog) new MutationObserver(mark).observe(dialog, { attributes: true, attributeFilter: ['open'] })
   addEventListener('hashchange', route)
   const tabs = document.querySelector('[role=tablist]')
-  if (tabs) new MutationObserver(mark).observe(tabs, { subtree: true, attributes: true })
+  if (tabs) new MutationObserver(mark).observe(tabs, { subtree: true, attributes: true, childList: true, characterData: true })
   route()
   mark()
 }

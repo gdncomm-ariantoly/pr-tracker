@@ -85,7 +85,7 @@ async function notifyUpdates(prev, next) {
     await chrome.notifications.create(`${APP}|summary:${Date.now()}`, {
       ...base,
       title: `${events.length} PR updates`,
-      contextMessage: 'Click to open PR Tracker',
+      contextMessage: 'Click to open My Dashboard',
       message: events.slice(0, 3).map((e) => e.title).join('\n') + (events.length > 3 ? '\n…' : ''),
     })
     return

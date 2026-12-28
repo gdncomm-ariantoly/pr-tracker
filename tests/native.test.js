@@ -56,7 +56,7 @@ describe('transcript scan', () => {
       assert.deepEqual(answer, { ok: true, sessions: { 'o/api#5': [{ sessionId: ID, cwd: '/work/api', title: '', lastAt: '2026-01-01T00:00:00Z', kind: 'review' }] } })
       assert.ok(JSON.parse(readFileSync(cache, 'utf8'))[path.join(projects, 'p1', `${ID}.jsonl`)])
       assert.equal(statSync(cache).mode & 0o777, 0o600, 'the cache is private to this user')
-      assert.equal((await /** @type {any} */ (handle({ type: 'ping' }, projects, cache))).version, 4)
+      assert.equal((await /** @type {any} */ (handle({ type: 'ping' }, projects, cache))).version, 5)
       assert.equal(/** @type {any} */ (handle({ type: 'nope' }, projects, cache)).ok, false)
     } finally {
       rmSync(home, { recursive: true, force: true })
@@ -72,7 +72,7 @@ describe('transcript scan', () => {
     const out = await new Promise((resolve) => child.stdout.once('data', resolve))
     child.kill()
     const buf = /** @type {Buffer} */ (out)
-    assert.equal(JSON.parse(buf.subarray(4, 4 + buf.readUInt32LE(0)).toString()).version, 4)
+    assert.equal(JSON.parse(buf.subarray(4, 4 + buf.readUInt32LE(0)).toString()).version, 5)
   })
 })
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { planAction } from '../web/review.mjs'
+import { planAction } from '../native/launch.mjs'
 
 const url = 'https://github.com/gdncomm/seo-backend/pull/7'
 const snapshot = { mine: [{ repo: 'gdncomm/seo-backend', number: 7, headRefName: 'feature/TRF-1', title: 'TRF-1 x' }], toReview: [] }

@@ -29,15 +29,15 @@ export const claudeCode = {
  * live when Settings says so. Throws when the helper is missing or refuses.
  */
 export const secrets = {
-  /** @param {'github' | 'jenkins'} name @returns {Promise<string>} */
+  /** @param {'github' | 'jenkins' | 'jira'} name @returns {Promise<string>} */
   async get(name) {
     return (await keychainCall({ type: 'secret-get', name })).value ?? ''
   },
-  /** @param {'github' | 'jenkins'} name @param {string} value */
+  /** @param {'github' | 'jenkins' | 'jira'} name @param {string} value */
   async set(name, value) {
     await keychainCall({ type: 'secret-set', name, value })
   },
-  /** @param {'github' | 'jenkins'} name */
+  /** @param {'github' | 'jenkins' | 'jira'} name */
   async delete(name) {
     await keychainCall({ type: 'secret-delete', name })
   },

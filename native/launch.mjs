@@ -6,8 +6,8 @@ import { execFile } from 'node:child_process'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { findClaude } from '../native/host.mjs'
-import { linkedPRs } from './jira-links.js'
+import { findClaude } from './host.mjs'
+import { linkedPRs } from '../lib/jira-links.js'
 
 export const DEFAULT_COMMAND = '/growth-review:code-review {url}'
 
@@ -94,30 +94,25 @@ export async function planAction(body, { snapshot, commands, home, fallback, fin
   return { cwd: clone, prompt: `/pr-comments ${url}\n${where}If the working tree is on another branch or has uncommitted changes, ask me before switching.`, name }
 }
 
-/**
- * @param {string} scripts  fallback folder, and where launch scripts go
- * @returns {Record<string, (body: any, store: {get: (k: string | string[]) => Promise<Record<string, any>>}) => Promise<unknown>>}
- */
-export function reviewRoutes(scripts) {
-  /** @param {any} body @param {{get: (k: string | string[]) => Promise<Record<string, any>>}} store */
-  async function plan(body, store) {
-    await mkdir(scripts, { recursive: true, mode: 0o700 })
-    const { snapshot, reviewCommand } = await store.get(['snapshot', 'reviewCommand'])
-    return planAction(body, { snapshot, commands: { review: reviewCommand }, home: path.join(homedir(), 'Repository'), fallback: scripts, find: (repo) => findClone(repo) })
-  }
-  return {
-    '/api/review/terminal': async (body, store) => {
-      const p = await plan(body, store)
-      const claude = findClaude()
-      if (!claude) throw new Error('the claude command was not found on this Mac')
-      const file = path.join(scripts, `${p.name}.command`)
-      await writeFile(file, launchScript({ cwd: p.cwd, claude, command: p.prompt, url: '' }), { mode: 0o700 })
-      await new Promise((resolve, reject) => execFile('open', ['-a', 'Terminal', file], (error) => (error ? reject(new Error(`Terminal did not open: ${error.message}`)) : resolve(undefined))))
-      return { cwd: p.cwd }
-    },
-    '/api/review/link': async (body, store) => {
-      const p = await plan(body, store)
-      return { href: desktopLink({ cwd: p.cwd, command: p.prompt, url: '' }) }
-    },
-  }
+const LAUNCH_DIR = () => process.env.PR_TRACKER_LAUNCH_DIR || path.join(homedir(), '.cache', 'pr-tracker', 'launch')
+
+/** Run a script in a new Terminal window. @param {string} name @param {string} script */
+export async function openInTerminal(name, script) {
+  const dir = LAUNCH_DIR()
+  await mkdir(dir, { recursive: true, mode: 0o700 })
+  const file = path.join(dir, `${name}.command`)
+  await writeFile(file, script, { mode: 0o700 })
+  await new Promise((resolve, reject) => execFile(process.env.PR_TRACKER_OPEN || '/usr/bin/open', ['-a', 'Terminal', file], (error) => (error ? reject(new Error(`Terminal did not open: ${error.message}`)) : resolve(undefined))))
+}
+
+/** One button press from the extension. @param {any} request */
+export async function launchClaude(request) {
+  const scripts = LAUNCH_DIR()
+  await mkdir(scripts, { recursive: true, mode: 0o700 })
+  const plan = await planAction(request, { snapshot: { mine: Array.isArray(request.prs) ? request.prs : [] }, commands: { review: request.command }, home: path.join(homedir(), 'Repository'), fallback: scripts, find: (repo) => findClone(repo) })
+  if (request.target === 'app') return { ok: true, href: desktopLink({ cwd: plan.cwd, command: plan.prompt, url: '' }) }
+  const claude = findClaude()
+  if (!claude) throw new Error('the claude command was not found: re-run the helper install command')
+  await openInTerminal(plan.name, launchScript({ cwd: plan.cwd, claude, command: plan.prompt, url: '' }))
+  return { ok: true, cwd: plan.cwd }
 }
