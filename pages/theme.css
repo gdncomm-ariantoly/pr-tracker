@@ -122,7 +122,9 @@ body.jira header .dash { border-color: var(--line); }
 .row .key { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .row .title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row .version { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
-.row .label { color: var(--link); }
+.row .label { color: var(--link); max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+.row .type-name { min-width: 3.5em; text-align: center; }
+.row .more-labels { padding: 0 6px; font-size: 11px; }
 .row .done-when { color: var(--warn-fg); }
 .row { flex-wrap: wrap; }
 .row .title { min-width: 240px; }

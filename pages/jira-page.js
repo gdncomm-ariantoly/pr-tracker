@@ -130,6 +130,29 @@ function paint() {
   paintBacklog(shown)
 }
 
+const SHOWN_LABELS = 2
+
+/** The first labels; the rest fold behind "+N". @param {string[]} labels @param {(className: string, name: string, text: string) => HTMLElement} tag */
+function labelChips(labels, tag) {
+  const chips = labels.map((l) => tag('version label', 'Label', l))
+  const extra = chips.slice(SHOWN_LABELS)
+  if (!extra.length) return chips
+  for (const chip of extra) chip.hidden = true
+  const more = document.createElement('button')
+  more.type = 'button'
+  more.className = 'more-labels'
+  more.textContent = `+${extra.length}`
+  more.title = labels.slice(SHOWN_LABELS).join(', ')
+  more.setAttribute('aria-expanded', 'false')
+  more.addEventListener('click', () => {
+    const open = more.getAttribute('aria-expanded') !== 'true'
+    for (const chip of extra) chip.hidden = !open
+    more.setAttribute('aria-expanded', String(open))
+    more.textContent = open ? 'less' : `+${extra.length}`
+  })
+  return [...chips, more]
+}
+
 /** @param {Ticket} t */
 function row(t) {
   const node = el('li', 'row')
@@ -142,8 +165,8 @@ function row(t) {
     chip.title = `${name}: ${text}`
     return chip
   }
-  const fields = [tag('version', 'Type', t.type), ...t.labels.map((l) => tag('version label', 'Label', l)), ...(t.completion ? [tag('version done-when', 'Completion criteria', t.completion)] : [])]
-  node.append(typeIcon(t.type), key, el('span', 'title', t.summary), ...fields, ...prLinks(t), ...[t.fixVersions].flat().filter(Boolean).map((v) => el('span', 'version', String(v))), lozenge(t), el('span', 'points', t.points === null ? '-' : String(t.points)), priorityIcon(t.priority), who, assess(t))
+  const fields = [...labelChips(t.labels, tag), ...(t.completion ? [tag('version done-when', 'Completion criteria', t.completion)] : [])]
+  node.append(typeIcon(t.type), key, tag('version type-name', 'Type', t.type), el('span', 'title', t.summary), ...fields, ...prLinks(t), ...[t.fixVersions].flat().filter(Boolean).map((v) => el('span', 'version', String(v))), lozenge(t), el('span', 'points', t.points === null ? '-' : String(t.points)), priorityIcon(t.priority), who, assess(t))
   return node
 }
 
