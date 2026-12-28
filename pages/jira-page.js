@@ -190,7 +190,7 @@ async function load() {
 
 async function setup() {
   const jira = await loadJira()
-  if (jira.url && jira.user && jira.token) return
+  if (jira.url && jira.user && jira.token) return load()
   $('jira-setup').hidden = false
   await wireJiraForm(() => {
     $('jira-setup').hidden = true
@@ -201,4 +201,3 @@ async function setup() {
 void setup()
 filter.addEventListener('input', paint)
 $('refresh').addEventListener('click', () => void load())
-void load()
