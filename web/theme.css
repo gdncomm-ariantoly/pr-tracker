@@ -80,3 +80,18 @@ body.jira tbody tr:hover { background: var(--bg); }
 .pill.high { background: var(--bad-bg); color: var(--bad-fg); }
 .pill.medium { background: var(--warn-bg); color: var(--warn-fg); }
 body.jira header button, body.jira header input { color: var(--fg); background: var(--card); border-color: transparent; }
+
+/* side menu */
+body:has(> .side) { padding-left: 216px; }
+.side { position: fixed; inset: 0 auto 0 0; width: 216px; z-index: 4; display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; background: #17143a; }
+.side .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 16px; padding: 4px 8px 16px; }
+.side .brand img { width: 28px; height: 28px; }
+.side a { color: #c7c9ee; font-weight: 600; padding: 9px 12px; border-radius: 10px; }
+.side a:hover { background: rgb(255 255 255 / .08); color: #fff; text-decoration: none; }
+.side a[aria-current] { background: var(--accent); color: #fff; }
+.bar h1, #toggle-settings, #tab-signals { display: none !important; }
+@media (max-width: 800px) {
+  body:has(> .side) { padding-left: 0; }
+  .side { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .side .brand { padding: 4px 8px; }
+}

@@ -28,6 +28,7 @@ const server = createApp({
   routes: {
     '/api/helper': (body) => (body.type === 'sessions' ? { ok: true, sessions: {} } : { ok: false, error: 'stubbed' }),
     '/api/review/terminal': (body) => (launched.push(body), {}),
+    '/api/sessions': () => [{ sessionId: '11111111-1111-1111-1111-111111111111', cwd: '/tmp/demo', title: 'Demo <b>session</b>', lastAt: '2026-12-01T00:00:00Z', prs: ['gdncomm/x#1'] }],
     '/api/jira': () => [{ key: 'TRF-1', url: 'https://x/browse/TRF-1', summary: '<img src=x onerror=alert(1)>', status: 'Open', type: 'Task', priority: 'High', points: 3, sprint: 'SP1', assignee: 'me', fixVersions: [], updated: '2026-12-01T00:00:00Z' }],
   },
 })
@@ -73,17 +74,28 @@ try {
   await page.waitForTimeout(300)
   check('Review in Terminal sends repo and number', launched.length === 1 && /^[^/]+\/[^/]+$/.test(launched[0].repo) && launched[0].number > 0, JSON.stringify(launched))
   check('card has Open in Claude app', (await card.locator('text=Open in Claude app').count()) === 1)
-  await page.click('#tab-signals')
+  await page.click('.side a[data-nav=orgsignals]')
+  await page.waitForSelector('#tab-signals[aria-selected=true]', { state: 'attached' })
   check('OrgSignals tab opens', (await page.getAttribute('#tab-signals', 'aria-selected')) === 'true' || (await page.locator('.sprint, [data-category]').count()) > 0)
   if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'dashboard.png') })
 
-  const [jira] = await Promise.all([context.waitForEvent('page'), page.click('a[href="/web/jira.html"]')])
-  jira.on('pageerror', (e) => errors.push(String(e)))
-  jira.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.click('.side a[data-nav=settings]')
+  await page.waitForSelector('#settings-dialog[open]')
+  check('menu opens Settings', (await page.locator('#settings-dialog[open]').count()) === 1)
+  await page.keyboard.press('Escape')
+  await page.click('.side a[data-nav=pr]')
+  await page.waitForSelector('article.pr')
+  check('menu returns to PRs', await page.locator('article.pr').first().isVisible())
+  const jira = page
+  await page.click('.side a[data-nav=jira]')
   await jira.waitForSelector('#rows tr')
   check('Jira rows render', (await jira.locator('#rows tr').count()) === 1)
   check('ticket text is not parsed as HTML', (await jira.locator('#rows img').count()) === 0)
   if (process.env.SHOT_DIR) await jira.screenshot({ path: path.join(process.env.SHOT_DIR, 'jira.png') })
+  await page.click('.side a[data-nav=sessions]')
+  await page.waitForSelector('#rows tr')
+  check('Claude Sessions lists sessions, as text', (await page.locator('#rows tr').count()) === 1 && (await page.locator('#rows b').count()) === 0)
+  if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'sessions.png') })
   check('no console errors', errors.length === 0, errors.join(' | '))
 } finally {
   await browser.close()

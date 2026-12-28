@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Claude Sessions · My Dashboard</title>
+    <link rel="icon" href="/web/logo.svg" />
+    <link rel="stylesheet" href="/pages/tokens.css" />
+    <link rel="stylesheet" href="jira.css" />
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body class="jira">
+    <header>
+      <h1>Claude Code sessions</h1>
+      <span class="muted" id="count" role="status"></span>
+      <span class="spacer"></span>
+      <input type="search" id="filter" placeholder="Filter" aria-label="Filter sessions" />
+      <button type="button" id="refresh">Refresh</button>
+    </header>
+    <p id="error" role="alert" hidden></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Session</th><th>Folder</th><th>PRs</th><th>Last used</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <script type="module" src="chrome-shim.js"></script>
+    <script type="module" src="background.js"></script>
+    <script type="module" src="nav.js"></script>
+    <script type="module" src="sessions-page.js"></script>
+  </body>
+</html>

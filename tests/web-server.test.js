@@ -82,7 +82,6 @@ test('injects the shim before app.js', async (t) => {
   const { text } = await call('/pages/app.html')
   assert.ok(text.indexOf('/web/chrome-shim.js') > 0 && text.indexOf('/web/chrome-shim.js') < text.indexOf('src="app.js"'))
   assert.ok(text.includes(`<meta name="app-token" content="${TOKEN}">`))
-  assert.ok(text.includes('href="/web/jira.html"'))
 })
 
 test('gives no page and no API to a caller without the session cookie', async (t) => {
@@ -126,15 +125,18 @@ test('set answers with the values it replaced, one write at a time', async (t) =
   assert.equal(both.filter((r) => r.json.old.s === undefined).length, 1)
 })
 
-test('the Jira link opens a new tab, so refresh keeps running', async (t) => {
+test('every page has the menu and keeps the background work running', async (t) => {
   const { call } = await start(t)
-  assert.ok((await call('/pages/app.html')).text.includes('href="/web/jira.html" target="_blank"'))
+  for (const url of ['/pages/app.html', '/web/jira.html', '/web/sessions.html']) {
+    const { text } = await call(url)
+    for (const script of ['chrome-shim.js', 'background.js', 'nav.js']) assert.ok(text.includes(script), `${url} ${script}`)
+  }
 })
 
 test('the web app carries its own name and logo', async (t) => {
   const { call } = await start(t)
   const { text } = await call('/pages/app.html')
-  assert.ok(text.includes('<title>Review Desk</title>'))
+  assert.ok(text.includes('<title>My Dashboard</title>'))
   assert.ok(!text.includes('>PR Tracker<') && !text.includes('/icons/icon-48.png'))
   assert.equal((await call('/web/logo.svg')).status, 200)
 })

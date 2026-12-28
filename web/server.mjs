@@ -15,6 +15,7 @@ import { handle } from '../native/host.mjs'
 import { fetchTickets } from './jira.mjs'
 import { jenkinsProxy } from './proxy.mjs'
 import { reviewRoutes } from './review.mjs'
+import { sessionRoutes } from './sessions.mjs'
 import { createStore } from './store.mjs'
 
 export const PORT = 4777
@@ -41,14 +42,14 @@ function inject(html, token, file) {
   if (file !== path.join(ROOT, 'pages', 'app.html')) return out
   // The extension keeps its name; the web app has its own.
   out = out
-    .replace('<title>PR Tracker</title>', '<title>Review Desk</title>')
+    .replace('<title>PR Tracker</title>', '<title>My Dashboard</title>')
     .replace('href="../icons/icon-32.png"', 'href="/web/logo.svg"')
     .replace('src="../icons/icon-48.png"', 'src="/web/logo.svg"')
-    .replace('alt="" width="24" height="24" />PR Tracker</h1>', 'alt="" width="24" height="24" />Review Desk</h1>')
+    .replace('alt="" width="24" height="24" />PR Tracker</h1>', 'alt="" width="24" height="24" />My Dashboard</h1>')
   const script = (/** @type {string} */ name) => `<script type="module" src="/web/${name}"></script>`
-  out = out.replace('<script type="module" src="app.js"></script>', `${script('chrome-shim.js')}\n    <script type="module" src="app.js"></script>\n    ${script('background.js')}\n    ${script('review-buttons.js')}\n    ${script('summary-tiles.js')}`)
+  out = out.replace('<script type="module" src="app.js"></script>', `${script('chrome-shim.js')}\n    <script type="module" src="app.js"></script>\n    ${script('background.js')}\n    ${script('review-buttons.js')}\n    ${script('summary-tiles.js')}\n    ${script('nav.js')}`)
   out = out.replace('<link rel="stylesheet" href="app.css" />', '<link rel="stylesheet" href="app.css" />\n    <link rel="stylesheet" href="/web/theme.css" />')
-  return out.replace('<span class="spacer"></span>', '<span class="spacer"></span>\n      <a href="/web/jira.html" target="_blank">Jira</a>')
+  return out
 }
 
 /**
@@ -65,6 +66,7 @@ export function createApp({ dataFile, token, session, bootstrap, routes = {} }) 
     '/api/jira': () => fetchTickets(),
     '/api/jenkins': (body) => jenkinsProxy(body),
     ...reviewRoutes(path.join(path.dirname(dataFile), 'reviews')),
+    ...sessionRoutes(path.join(path.dirname(dataFile), 'reviews')),
     ...routes,
   })
 
@@ -153,12 +155,12 @@ if (isMain()) {
   const bootstrap = secret()
   const server = createApp({ dataFile: path.join(home, 'data.json'), token: secret(), session, bootstrap })
   server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
-    console.error(error.code === 'EADDRINUSE' ? `port ${PORT} is in use (is Review Desk already running? Stop it with Ctrl+C)` : error.message)
+    console.error(error.code === 'EADDRINUSE' ? `port ${PORT} is in use (is My Dashboard already running? Stop it with Ctrl+C)` : error.message)
     process.exit(1)
   })
   server.listen(PORT, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${PORT}/`
-    console.log(`Review Desk: ${url}  (Ctrl+C to stop)`)
+    console.log(`My Dashboard: ${url}  (Ctrl+C to stop)`)
     // Through a private file, so the key never shows in a process list.
     const launch = path.join(home, 'open.html')
     writeFileSync(launch, `<!doctype html><meta http-equiv="refresh" content="0;url=${url}?k=${bootstrap}">`, { mode: 0o600 })

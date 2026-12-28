@@ -118,7 +118,7 @@ Clicking a notification opens that comment on GitHub. More than 4 updates at onc
 
 ![screenshot](docs/screenshot.png)
 
-## Review Desk: the web app (no extension)
+## My Dashboard: the web app (no extension)
 
 The same dashboard as a local page, plus Claude reviews and a Jira page.
 
@@ -130,6 +130,8 @@ npm run web      # http://127.0.0.1:4777, Ctrl+C to stop
 - **Review in Terminal** runs `claude "/growth-review:code-review <PR url>"` in your clone under `~/Repository` (else `~/.pr-tracker-web/reviews`). The session is a normal one: `claude --resume`, or `/desktop` to move it to the desktop app.
 - **Open in Claude app** pre-fills the same prompt in the desktop app; you confirm the folder and send it.
 - **Review command** (Settings) changes what is sent; `{url}` is the PR.
+- The side menu holds **PR**, **OrgSignals**, **Jira**, **Claude Sessions** and **Settings**.
+- **Claude Sessions** lists the sessions saved on this Mac, newest first, with **Resume in Terminal** and **Copy command**.
 - **Jira** lists all open tickets assigned to you. Start the app from a shell with `JIRA_URL`, `JIRA_USER` and `JIRA_TOKEN` set.
 - Only the browser that `npm run web` opens can use the app (it gets a private cookie, new on every start, so reload old tabs from the new one after a restart). For another browser, restart the app with that one as default.
 - Refresh and notifications run only while a tab is open. macOS only.
