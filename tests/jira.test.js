@@ -92,3 +92,7 @@ test('refuses a Jira address outside atlassian.net', async () => {
     await assert.rejects(fetchTickets({ ...creds, url, fetchImpl: async () => assert.fail('must not fetch') }), /atlassian\.net/)
   }
 })
+
+test('board and backlog also keep finished tickets of the active sprint', () => {
+  assert.match(JQL, /\(statusCategory != Done OR sprint in openSprints\(\)\)/)
+})
