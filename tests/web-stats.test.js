@@ -26,3 +26,7 @@ test('groups by label, component and version, with a None bucket', () => {
   assert.deepEqual(s.groups.component.map((g) => g.name), ['None', 'api'])
   assert.deepEqual(s.groups.version.map((g) => g.name), ['1.0', 'None'])
 })
+
+test('with no active sprint, the last finished one comes before planned ones', () => {
+  assert.deepEqual(sprintList([t({ sprints: [sp(9, 'future'), sp(2, 'closed'), sp(3, 'closed')] })]).map((s) => s.name), ['SP3', 'SP2', 'SP9'])
+})

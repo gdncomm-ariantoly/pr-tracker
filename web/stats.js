@@ -2,10 +2,10 @@
 
 /** @typedef {import('./jira.mjs').Ticket} Ticket */
 
-/** The active sprint first, then newest. @param {Ticket[]} tickets */
+/** The active sprint first, then finished ones newest first, then planned ones. @param {Ticket[]} tickets */
 export function sprintList(tickets) {
   const all = new Map(tickets.flatMap((t) => t.sprints).map((s) => [s.name, s]))
-  const rank = (/** @type {{state: string}} */ s) => (s.state === 'active' ? 0 : 1)
+  const rank = (/** @type {{state: string}} */ s) => (s.state === 'active' ? 0 : s.state === 'future' ? 2 : 1)
   return [...all.values()].sort((a, b) => rank(a) - rank(b) || b.id - a.id)
 }
 
