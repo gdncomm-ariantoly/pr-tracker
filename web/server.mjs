@@ -4,8 +4,8 @@
  * 127.0.0.1 and does what a page cannot. Only this app's own page may call it.
  */
 import { execFile } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { realpathSync } from 'node:fs'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import { homedir } from 'node:os'
@@ -32,6 +32,9 @@ const TYPES = /** @type {Record<string, string>} */ ({
 })
 const MAX_BODY = 8 * 1024 * 1024
 
+const COOKIE = 'prt_session'
+const same = (/** @type {string} */ a, /** @type {string} */ b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
+
 /** @param {string} html @param {string} token @param {string} file */
 function inject(html, token, file) {
   let out = html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta name="app-token" content="${token}">`)
@@ -42,9 +45,10 @@ function inject(html, token, file) {
 }
 
 /**
- * @param {{dataFile: string, token: string, routes?: Record<string, (body: any, store: ReturnType<typeof createStore>) => unknown>}} options
+ * @param {{dataFile: string, token: string, session: string, bootstrap: string, routes?: Record<string, (body: any, store: ReturnType<typeof createStore>) => unknown>}} options
  */
-export function createApp({ dataFile, token, routes = {} }) {
+export function createApp({ dataFile, token, session, bootstrap, routes = {} }) {
+  let nonce = bootstrap
   process.env.PR_TRACKER_KEYCHAIN_SERVICE ||= KEYCHAIN_SERVICE
   const store = createStore(dataFile)
   const api = /** @type {typeof routes} */ ({
@@ -74,8 +78,23 @@ export function createApp({ dataFile, token, routes = {} }) {
       if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return json(403, { error: 'foreign host' })
       if (req.headers.origin && req.headers.origin !== `http://${host}`) return json(403, { error: 'foreign origin' })
 
-      const { pathname } = new URL(req.url ?? '/', `http://${host}`)
+      const { pathname, searchParams } = new URL(req.url ?? '/', `http://${host}`)
+      // Loopback is open to every account on the Mac: only the browser that was
+      // handed the launch link (a file only this user can read) gets further.
+      const key = searchParams.get('k')
+      if (pathname === '/' && key !== null) {
+        if (!nonce || !same(key, nonce)) return json(403, { error: 'this launch link was already used; start the app again' })
+        nonce = ''
+        res.writeHead(302, { location: '/pages/app.html', 'set-cookie': `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000` })
+        return res.end()
+      }
+      const known = (req.headers.cookie ?? '').split(';').some((c) => {
+        const [name, value = ''] = c.trim().split('=')
+        return name === COOKIE && same(value, session)
+      })
+      const locked = () => json(403, { error: 'open the app from the terminal: npm run web' })
       if (pathname.startsWith('/api/')) {
+        if (!known) return locked()
         if (req.method !== 'POST' || req.headers['x-app-token'] !== token) return json(403, { error: 'reload the page' })
         const route = Object.hasOwn(api, pathname) ? api[pathname] : null
         if (!route) return json(404, { error: 'not found' })
@@ -97,6 +116,7 @@ export function createApp({ dataFile, token, routes = {} }) {
       const file = path.join(ROOT, decodeURIComponent(pathname))
       const type = TYPES[path.extname(file)]
       if (!type || !(FILES.includes(file) || DIRS.some((d) => file.startsWith(d)))) return json(404, { error: 'not found' })
+      if (path.extname(file) === '.html' && !known) return locked()
       let body
       try {
         body = await readFile(file)
@@ -121,7 +141,20 @@ function isMain() {
 }
 
 if (isMain()) {
-  const server = createApp({ dataFile: path.join(homedir(), '.pr-tracker-web', 'data.json'), token: randomBytes(32).toString('hex') })
+  const home = path.join(homedir(), '.pr-tracker-web')
+  mkdirSync(home, { recursive: true, mode: 0o700 })
+  const secret = () => randomBytes(32).toString('hex')
+  // Kept between runs, so an open tab or bookmark still works after a restart.
+  const sessionFile = path.join(home, 'session')
+  let session = ''
+  try {
+    session = readFileSync(sessionFile, 'utf8').trim()
+  } catch {
+    // first run
+  }
+  if (!/^[0-9a-f]{64}$/.test(session)) writeFileSync(sessionFile, (session = secret()), { mode: 0o600 })
+  const bootstrap = secret()
+  const server = createApp({ dataFile: path.join(home, 'data.json'), token: secret(), session, bootstrap })
   server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
     console.error(error.code === 'EADDRINUSE' ? `port ${PORT} is in use (is PR Tracker already running?)` : error.message)
     process.exit(1)
@@ -129,6 +162,9 @@ if (isMain()) {
   server.listen(PORT, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${PORT}/`
     console.log(`PR Tracker: ${url}  (Ctrl+C to stop)`)
-    execFile('open', [url], () => {})
+    // Through a private file, so the key never shows in a process list.
+    const launch = path.join(home, 'open.html')
+    writeFileSync(launch, `<!doctype html><meta http-equiv="refresh" content="0;url=${url}?k=${bootstrap}">`, { mode: 0o600 })
+    execFile('open', [launch], () => {})
   })
 }

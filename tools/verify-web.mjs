@@ -23,6 +23,8 @@ const launched = []
 const server = createApp({
   dataFile: path.join(dir, 'data.json'),
   token: 'verify',
+  session: 'verify-session',
+  bootstrap: 'verify-once',
   routes: {
     '/api/helper': (body) => (body.type === 'sessions' ? { ok: true, sessions: {} } : { ok: false, error: 'stubbed' }),
     '/api/review/terminal': (body) => (launched.push(body), {}),
@@ -48,7 +50,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 
-  await page.goto(base)
+  await page.goto(`${base}/?k=verify-once`)
   await page.waitForSelector('#settings-dialog[open]')
   check('first run opens Settings', true)
   check('Settings has the review command field', await page.isVisible('text=Review command'))

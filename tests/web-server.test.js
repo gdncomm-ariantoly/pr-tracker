@@ -12,17 +12,17 @@ const TOKEN = 'test-token'
 async function start(t, seed) {
   const dataFile = path.join(mkdtempSync(path.join(tmpdir(), 'prt-web-')), 'data.json')
   if (seed !== undefined) writeFileSync(dataFile, seed)
-  const server = createApp({ dataFile, token: TOKEN })
+  const server = createApp({ dataFile, token: TOKEN, session: 'sess', bootstrap: 'once' })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)))
   t.after(() => server.close())
   const port = /** @type {import('node:net').AddressInfo} */ (server.address()).port
-  /** @param {string} url @param {{method?: string, headers?: Record<string, string>, body?: unknown}} [o] @returns {Promise<{status: number, text: string}>} */
+  /** @param {string} url @param {{method?: string, headers?: Record<string, string>, body?: unknown}} [o] @returns {Promise<{status: number, text: string, headers: http.IncomingHttpHeaders}>} */
   const call = (url, o = {}) =>
     new Promise((resolve, reject) => {
-      const req = http.request({ host: '127.0.0.1', port, path: url, method: o.method ?? 'GET', headers: o.headers }, (res) => {
+      const req = http.request({ host: '127.0.0.1', port, path: url, method: o.method ?? 'GET', headers: { cookie: 'prt_session=sess', ...o.headers } }, (res) => {
         let text = ''
         res.on('data', (c) => (text += c))
-        res.on('end', () => resolve({ status: res.statusCode ?? 0, text }))
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, text, headers: res.headers }))
       })
       req.on('error', reject)
       req.end(o.body === undefined ? undefined : JSON.stringify(o.body))
@@ -83,4 +83,24 @@ test('injects the shim before app.js', async (t) => {
   assert.ok(text.indexOf('/web/chrome-shim.js') > 0 && text.indexOf('/web/chrome-shim.js') < text.indexOf('src="app.js"'))
   assert.ok(text.includes(`<meta name="app-token" content="${TOKEN}">`))
   assert.ok(text.includes('href="/web/jira.html"'))
+})
+
+test('gives no page and no API to a caller without the session cookie', async (t) => {
+  const { call } = await start(t)
+  const headers = { cookie: '' }
+  const page = await call('/pages/app.html', { headers })
+  assert.equal(page.status, 403)
+  assert.ok(!page.text.includes(TOKEN))
+  const api = await call('/api/storage/get', { method: 'POST', headers: { ...headers, 'x-app-token': TOKEN }, body: { keys: 'a' } })
+  assert.equal(api.status, 403)
+})
+
+test('the launch link sets the cookie once', async (t) => {
+  const { call } = await start(t)
+  const headers = { cookie: '' }
+  assert.equal((await call('/?k=wrong', { headers })).status, 403)
+  const first = await call('/?k=once', { headers })
+  assert.equal(first.status, 302)
+  assert.match(String(first.headers['set-cookie']), /^prt_session=sess; HttpOnly; SameSite=Lax; Path=\/; Max-Age=/)
+  assert.equal((await call('/?k=once', { headers })).status, 403)
 })
