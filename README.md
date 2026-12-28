@@ -120,7 +120,7 @@ Clicking a notification opens that comment on GitHub. More than 4 updates at onc
 
 ## Menu, Jira and Claude
 
-The dashboard is called **My Dashboard**, with a menu under the name: **PR**, **OrgSignals**, **Jira**, **Claude Sessions**, **Settings** (a page, not a pop-up).
+The dashboard is called **My Dashboard**, with a menu bar across the top: **PR**, **OrgSignals**, **Jira**, **Claude Sessions**, **Settings** (a page, not a pop-up).
 
 - **Claude buttons** (need the helper, v5: re-run `sh native/install.sh <extension-id>`): **Code review** on every PR (`/growth-review:code-review`), **Check comments** on your own PRs (`/pr-comments`, needs a clone under `~/Repository`), **Assess** on Jira tickets (`/dev-assessment-e2e`). They start a normal saved session in Terminal, or pre-fill the Claude app (Settings).
 - **Claude Sessions** lists the 30 newest sessions not archived, with **Resume in Terminal** and **Copy command**. **Archive** hides a session from this list only (the Claude app is not changed); **Restore archived** brings them back.
