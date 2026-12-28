@@ -1,5 +1,7 @@
 /** The Jira table. Ticket text goes in through textContent only. */
 import { post } from './chrome-shim.js'
+import { actionButton } from './actions.js'
+import { paintDashboard } from './jira-dashboard.js'
 import { linkedPRs } from './jira-links.js'
 
 /** @typedef {import('./jira.mjs').Ticket} Ticket */
@@ -16,7 +18,7 @@ let tickets = []
 /** @type {any[]} */
 let prs = []
 let sort = { col: /** @type {string} */ ('updated'), dir: -1 }
-let view = localStorage.getItem('jira-view') === 'list' ? 'list' : 'board'
+let view = ['list', 'dashboard'].includes(localStorage.getItem('jira-view') ?? '') ? String(localStorage.getItem('jira-view')) : 'board'
 
 const value = (/** @type {Ticket} */ t, /** @type {string} */ col) =>
   col === 'prs' ? linkedPRs(t.key, prs).map((p) => `${p.repo.split('/')[1]}#${p.number}`).join(', ') : [/** @type {any} */ (t)[col] ?? ''].flat().join(', ')
@@ -57,6 +59,23 @@ const lozenge = (/** @type {Ticket} */ t) => el('span', `pill ${t.category === '
 
 const prLinks = (/** @type {Ticket} */ t) => linkedPRs(t.key, prs).map((p) => anchor(p.url, `${p.repo.split('/')[1]}#${p.number}`))
 
+function fail(/** @type {unknown} */ error) {
+  $('error').hidden = false
+  $('error').textContent = error instanceof Error ? error.message : String(error)
+}
+
+const assess = (/** @type {Ticket} */ t) => actionButton('Assess', { action: 'assess', key: t.key }, fail)
+
+/** Loaded the first time the dashboard is shown. @type {Ticket[] | null} */
+let inSprints = null
+async function dashboard() {
+  if (!inSprints) {
+    $('dashboard').textContent = 'Loading…'
+    inSprints = await post('/api/jira', { scope: 'sprints' })
+  }
+  paintDashboard($('dashboard'), inSprints ?? [])
+}
+
 /** @param {Ticket} t */
 function card(t) {
   const node = el('article', 'issue')
@@ -72,7 +91,7 @@ function card(t) {
     who.title = t.assignee
     foot.append(who)
   }
-  node.append(foot)
+  node.append(foot, assess(t))
   return node
 }
 
@@ -98,6 +117,8 @@ function paint() {
   $('count').textContent = `${shown.length} of ${tickets.length}`
   for (const btn of document.querySelectorAll('[data-view]')) btn.setAttribute('aria-pressed', String(btn.getAttribute('data-view') === view))
   $('board').hidden = view !== 'board'
+  $('dashboard').hidden = view !== 'dashboard'
+  if (view === 'dashboard') void dashboard().catch(fail)
   $('list').hidden = view !== 'list'
   paintBoard(shown)
   $('rows').replaceChildren(
@@ -112,6 +133,7 @@ function paint() {
         else if (col === 'priority') cell.append(priorityIcon(t.priority), ` ${t.priority}`)
         else cell.textContent = col === 'updated' ? t.updated.slice(0, 10) : value(t, col)
       }
+      row.insertCell().append(assess(t))
       return row
     }),
   )
@@ -140,9 +162,12 @@ $('head').append(
   }),
 )
 
+$('head').append(document.createElement('th'))
+
 async function load() {
   const button = /** @type {HTMLButtonElement} */ ($('refresh'))
   button.disabled = true
+  inSprints = null
   $('count').textContent = 'Loading…'
   $('error').hidden = true
   try {

@@ -121,3 +121,21 @@ td .type { margin-right: 6px; vertical-align: -3px; }
 tr.group-row td { font-weight: 700; }
 tr.group-row button { border: 0; background: none; font-weight: 700; padding: 0; }
 body.jira header button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Jira statistics */
+.dashboard { margin: 16px 28px 32px; display: grid; gap: 14px; }
+.dashboard .controls { display: flex; gap: 16px; flex-wrap: wrap; }
+.dashboard select { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.dashboard .tiles { margin-top: 0; }
+.dashboard .tile { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--line); }
+.tile .note { font-size: 11.5px; min-height: 1.4em; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.chart { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+.chart h2 { font-size: 14px; margin: 0 0 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 4em; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; }
+.bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-row .track { height: 10px; }
+.bar-row .fill { display: block; height: 100%; min-width: 1px; border-radius: 0 4px 4px 0; background: #2a78d6; }
+.bar-row .value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+@media (prefers-color-scheme: dark) { .bar-row .fill { background: #3987e5; } }
+.issue > button { justify-self: start; font-size: 12px; font-weight: 600; }

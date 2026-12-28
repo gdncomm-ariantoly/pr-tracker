@@ -63,7 +63,7 @@ export function createApp({ dataFile, token, session, bootstrap, routes = {} }) 
     '/api/storage/get': (body) => store.get(body.keys),
     '/api/storage/set': async (body) => ({ old: await store.set(body.items) }),
     '/api/helper': (body) => handle(body),
-    '/api/jira': () => fetchTickets(),
+    '/api/jira': (body) => fetchTickets({ scope: body.scope === 'sprints' ? 'sprints' : 'open' }),
     '/api/jenkins': (body) => jenkinsProxy(body),
     ...reviewRoutes(path.join(path.dirname(dataFile), 'reviews')),
     ...sessionRoutes(path.join(path.dirname(dataFile), 'reviews')),

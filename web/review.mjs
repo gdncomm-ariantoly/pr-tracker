@@ -7,6 +7,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { findClaude } from '../native/host.mjs'
+import { linkedPRs } from './jira-links.js'
 
 export const DEFAULT_COMMAND = '/growth-review:code-review {url}'
 
@@ -59,28 +60,64 @@ export function desktopLink({ cwd, command, url }) {
   return `claude://code/new?folder=${encodeURIComponent(cwd)}&q=${encodeURIComponent(prompt(command, url))}`
 }
 
+const BRANCH = /^[A-Za-z0-9_./-]{1,200}$/
+
 /**
- * @param {string} reviews  fallback folder, and where launch scripts go
- * @returns {Record<string, (body: any, store: {get: (k: string) => Promise<Record<string, unknown>>}) => Promise<unknown>>}
+ * What one button press runs, and where. Everything in the prompt is checked
+ * or comes from our own snapshot, never free text from the request.
+ *
+ * @param {any} body  {action?: 'review' | 'comments' | 'assess', repo?, number?, key?}
+ * @param {{snapshot: any, commands: {review?: unknown}, home: string, fallback: string, find: (repo: string) => Promise<string | null>}} deps
  */
-export function reviewRoutes(reviews) {
-  /** @param {any} body @param {{get: (k: string) => Promise<Record<string, unknown>>}} store */
-  async function target(body, store) {
-    const pr = parseTarget(body)
-    await mkdir(reviews, { recursive: true, mode: 0o700 })
-    const command = (await store.get('reviewCommand')).reviewCommand
-    return { ...pr, cwd: (await findClone(pr.repo)) ?? reviews, command: typeof command === 'string' ? command : undefined }
+export async function planAction(body, { snapshot, commands, home, fallback, find }) {
+  const action = body?.action ?? 'review'
+  /** @type {any[]} */
+  const prs = [...(snapshot?.mine ?? []), ...(snapshot?.toReview ?? [])]
+  if (action === 'assess') {
+    const key = String(body.key ?? '')
+    if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) throw refuse('bad ticket key')
+    const linked = linkedPRs(key, prs)[0]
+    const clone = linked ? await find(linked.repo) : null
+    return { cwd: clone ?? home, prompt: `/dev-assessment-e2e ${key}`, name: `assess-${key}` }
+  }
+  if (action !== 'review' && action !== 'comments') throw refuse('unknown action')
+  const { repo, number, url } = parseTarget(body)
+  const name = `${action}-${repo.split('/')[1]}-${number}`
+  const clone = await find(repo)
+  if (action === 'review') {
+    const command = typeof commands.review === 'string' ? commands.review : undefined
+    return { cwd: clone ?? fallback, prompt: prompt(command, url), name }
+  }
+  if (!clone) throw refuse(`clone ${repo} under ~/Repository first: fixing comments needs the code`)
+  const branch = prs.find((p) => p.repo === repo && p.number === number)?.headRefName
+  const where = branch && BRANCH.test(branch) ? `This PR's branch is ${branch}. ` : ''
+  return { cwd: clone, prompt: `/pr-comments ${url}\n${where}If the working tree is on another branch or has uncommitted changes, ask me before switching.`, name }
+}
+
+/**
+ * @param {string} scripts  fallback folder, and where launch scripts go
+ * @returns {Record<string, (body: any, store: {get: (k: string | string[]) => Promise<Record<string, any>>}) => Promise<unknown>>}
+ */
+export function reviewRoutes(scripts) {
+  /** @param {any} body @param {{get: (k: string | string[]) => Promise<Record<string, any>>}} store */
+  async function plan(body, store) {
+    await mkdir(scripts, { recursive: true, mode: 0o700 })
+    const { snapshot, reviewCommand } = await store.get(['snapshot', 'reviewCommand'])
+    return planAction(body, { snapshot, commands: { review: reviewCommand }, home: path.join(homedir(), 'Repository'), fallback: scripts, find: (repo) => findClone(repo) })
   }
   return {
     '/api/review/terminal': async (body, store) => {
-      const t = await target(body, store)
+      const p = await plan(body, store)
       const claude = findClaude()
       if (!claude) throw new Error('the claude command was not found on this Mac')
-      const file = path.join(reviews, `${t.repo.split('/')[1]}-${t.number}.command`)
-      await writeFile(file, launchScript({ ...t, claude }), { mode: 0o700 })
+      const file = path.join(scripts, `${p.name}.command`)
+      await writeFile(file, launchScript({ cwd: p.cwd, claude, command: p.prompt, url: '' }), { mode: 0o700 })
       await new Promise((resolve, reject) => execFile('open', ['-a', 'Terminal', file], (error) => (error ? reject(new Error(`Terminal did not open: ${error.message}`)) : resolve(undefined))))
-      return { cwd: t.cwd }
+      return { cwd: p.cwd }
     },
-    '/api/review/link': async (body, store) => ({ href: desktopLink(await target(body, store)) }),
+    '/api/review/link': async (body, store) => {
+      const p = await plan(body, store)
+      return { href: desktopLink({ cwd: p.cwd, command: p.prompt, url: '' }) }
+    },
   }
 }

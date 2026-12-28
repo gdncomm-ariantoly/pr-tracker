@@ -127,9 +127,9 @@ npm run web      # http://127.0.0.1:4777, Ctrl+C to stop
 ```
 
 - **Settings:** enter the GitHub (and Jenkins) token again; the web app keeps its own, in `~/.pr-tracker-web/data.json` or Keychain service `com.gdncomm.pr-tracker-web`.
-- **Review in Terminal** runs `claude "/growth-review:code-review <PR url>"` in your clone under `~/Repository` (else `~/.pr-tracker-web/reviews`). The session is a normal one: `claude --resume`, or `/desktop` to move it to the desktop app.
-- **Open in Claude app** pre-fills the same prompt in the desktop app; you confirm the folder and send it.
-- **Review command** (Settings) changes what is sent; `{url}` is the PR.
+- **Claude buttons** start a normal, saved session: **Code review** on every PR (`/growth-review:code-review`), **Check comments** on your own PRs (`/pr-comments`, needs a clone under `~/Repository`), **Assess** on Jira tickets (`/dev-assessment-e2e`). Settings chooses Terminal (starts at once) or the Claude app (pre-filled, you press Enter).
+- **Review command** (Settings) changes what Code review sends; `{url}` is the PR.
+- **Jira → Dashboard** shows one sprint of your tickets: story points, original estimate, time spent and remaining, by status, label, component and version.
 - The side menu holds **PR**, **OrgSignals**, **Jira**, **Claude Sessions** and **Settings**.
 - **Claude Sessions** lists the sessions saved on this Mac, newest first (archived ones folded into a group), with **Resume in Terminal** and **Copy command**.
 - **Jira** shows all open tickets assigned to you as a board or a list. Start the app from a shell with `JIRA_URL`, `JIRA_USER` and `JIRA_TOKEN` set.

@@ -32,10 +32,14 @@ test('maps fields, using the discovered story point and sprint ids', async () =>
     updated: '2026-12-01T00:00:00.000+0700',
     cf_1: null,
     cf_2: 3,
-    cf_3: [{ name: 'SP1', state: 'closed' }, { name: 'SP2', state: 'active' }],
+    cf_3: [{ id: 1, name: 'SP1', state: 'closed' }, { id: 2, name: 'SP2', state: 'active' }],
+    labels: ['l'],
+    components: [{ name: 'c' }],
+    timeoriginalestimate: 7200,
+    timespent: 60,
   })
   const [t] = await fetchTickets({ env, fetchImpl: fakeJira([{ issues: [full] }]) })
-  assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700' })
+  assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700', labels: ['l'], components: ['c'], estimate: 7200, spent: 60, remaining: 0, sprints: [{ id: 1, name: 'SP1', state: 'closed' }, { id: 2, name: 'SP2', state: 'active' }] })
 })
 
 test('follows nextPageToken', async () => {
@@ -71,4 +75,12 @@ test('analyzed PR carries headRefName', () => {
 test('a bad token is reported even when search answers 200 and empty', async () => {
   const fetchImpl = /** @type {typeof fetch} */ (async (url) => (String(url).endsWith('/myself') ? new Response('', { status: 401 }) : new Response(String(url).endsWith('/field') ? '[]' : '{"issues":[]}')))
   await assert.rejects(fetchTickets({ env, fetchImpl }), /rejected JIRA_USER/)
+})
+
+test('the sprint query includes finished tickets', async () => {
+  /** @type {any[]} */
+  const sent = []
+  await fetchTickets({ env, scope: 'sprints', fetchImpl: fakeJira([{ issues: [] }], sent) })
+  assert.match(sent[0].jql, /sprint is not EMPTY/)
+  assert.ok(!sent[0].jql.includes('statusCategory != Done'))
 })

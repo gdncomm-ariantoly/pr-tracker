@@ -29,7 +29,7 @@ const server = createApp({
     '/api/helper': (body) => (body.type === 'sessions' ? { ok: true, sessions: {} } : { ok: false, error: 'stubbed' }),
     '/api/review/terminal': (body) => (launched.push(body), {}),
     '/api/sessions': () => [{ sessionId: '11111111-1111-1111-1111-111111111111', cwd: '/tmp/demo', title: 'Demo <b>session</b>', lastAt: '2026-12-01T00:00:00Z', prs: ['gdncomm/x#1'], archived: false }, { sessionId: '22222222-2222-2222-2222-222222222222', cwd: '/tmp/old', title: 'Old one', lastAt: '2026-11-01T00:00:00Z', prs: [], archived: true }],
-    '/api/jira': () => [{ key: 'TRF-1', url: 'https://x/browse/TRF-1', summary: '<img src=x onerror=alert(1)>', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP1', assignee: 'me', fixVersions: [], updated: '2026-12-01T00:00:00Z' }],
+    '/api/jira': (body) => [{ key: 'TRF-1', url: 'https://x/browse/TRF-1', summary: '<img src=x onerror=alert(1)>', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP1', assignee: 'me', fixVersions: [], updated: '2026-12-01T00:00:00Z', labels: ['seo'], components: body.scope === 'sprints' ? ['crawler'] : [], estimate: 7200, spent: 3600, remaining: 0, sprints: [{ id: 1, name: 'SP1', state: 'active' }] }],
   },
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)))
@@ -70,10 +70,15 @@ try {
     await page.emulateMedia({ colorScheme: 'light' })
   }
   const card = page.locator('article.pr').first()
-  await card.locator('text=Review in Terminal').click()
+  await card.locator('text=Code review').click()
   await page.waitForTimeout(300)
-  check('Review in Terminal sends repo and number', launched.length === 1 && /^[^/]+\/[^/]+$/.test(launched[0].repo) && launched[0].number > 0, JSON.stringify(launched))
-  check('card has Open in Claude app', (await card.locator('text=Open in Claude app').count()) === 1)
+  check('Code review sends repo and number', launched.length === 1 && /^[^/]+\/[^/]+$/.test(launched[0].repo) && launched[0].number > 0, JSON.stringify(launched))
+  check('no comment button on someone else\'s PR', (await card.locator('text=Check comments').count()) === 0)
+  await page.click('#tab-mine')
+  await page.locator('article.pr').first().locator('text=Check comments').click()
+  await page.waitForTimeout(300)
+  check('Check comments sends the comments action', launched.at(-1)?.action === 'comments', JSON.stringify(launched))
+  await page.click('#tab-toReview')
   await page.click('.side a[data-nav=orgsignals]')
   await page.waitForSelector('#tab-signals[aria-selected=true]', { state: 'attached' })
   check('OrgSignals tab opens', (await page.getAttribute('#tab-signals', 'aria-selected')) === 'true' || (await page.locator('.sprint, [data-category]').count()) > 0)
@@ -92,6 +97,13 @@ try {
   await jira.waitForSelector('.issue')
   check('Jira board renders', (await jira.locator('.column').count()) === 1 && (await jira.locator('.issue').count()) === 1)
   if (process.env.SHOT_DIR) await jira.screenshot({ path: path.join(process.env.SHOT_DIR, 'board.png') })
+  await jira.locator('.issue >> text=Assess').click()
+  await jira.waitForTimeout(300)
+  check('Assess sends the ticket key', launched.at(-1)?.action === 'assess' && launched.at(-1)?.key === 'TRF-1', JSON.stringify(launched.at(-1)))
+  await jira.click('[data-view=dashboard]')
+  await jira.waitForSelector('.chart')
+  check('dashboard charts the sprint', (await jira.locator('.chart').count()) === 4 && (await jira.locator('text=crawler').count()) === 1)
+  if (process.env.SHOT_DIR) await jira.screenshot({ path: path.join(process.env.SHOT_DIR, 'stats.png') })
   await jira.click('[data-view=list]')
   check('Jira rows render', (await jira.locator('#rows tr').count()) === 1)
   check('ticket text is not parsed as HTML', (await jira.locator('#rows img, #board img').count()) === 0)
