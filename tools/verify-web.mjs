@@ -59,6 +59,15 @@ try {
   await page.waitForSelector('article.pr')
   check('PR cards render', (await page.locator('article.pr').count()) > 0)
   if (await page.locator('#settings-dialog[open]').count()) await page.keyboard.press('Escape')
+  check('summary tiles show', (await page.locator('.tile').count()) === 4)
+  if (process.env.SHOT_DIR) {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'cards.png') })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'cards-dark.png') })
+    await page.emulateMedia({ colorScheme: 'light' })
+  }
   const card = page.locator('article.pr').first()
   await card.locator('text=Review in Terminal').click()
   await page.waitForTimeout(300)

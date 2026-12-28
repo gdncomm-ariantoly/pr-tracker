@@ -40,7 +40,8 @@ function inject(html, token, file) {
   let out = html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta name="app-token" content="${token}">`)
   if (file !== path.join(ROOT, 'pages', 'app.html')) return out
   const script = (/** @type {string} */ name) => `<script type="module" src="/web/${name}"></script>`
-  out = out.replace('<script type="module" src="app.js"></script>', `${script('chrome-shim.js')}\n    <script type="module" src="app.js"></script>\n    ${script('background.js')}\n    ${script('review-buttons.js')}`)
+  out = out.replace('<script type="module" src="app.js"></script>', `${script('chrome-shim.js')}\n    <script type="module" src="app.js"></script>\n    ${script('background.js')}\n    ${script('review-buttons.js')}\n    ${script('summary-tiles.js')}`)
+  out = out.replace('<link rel="stylesheet" href="app.css" />', '<link rel="stylesheet" href="app.css" />\n    <link rel="stylesheet" href="/web/theme.css" />')
   return out.replace('<span class="spacer"></span>', '<span class="spacer"></span>\n      <a href="/web/jira.html" target="_blank">Jira</a>')
 }
 

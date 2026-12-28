@@ -30,6 +30,18 @@ function anchor(href, text) {
   return a
 }
 
+/** @param {'status' | 'priority'} col @param {string} text */
+function pill(col, text) {
+  const el = document.createElement('span')
+  const tone =
+    col === 'priority'
+      ? /^(highest|high|blocker|critical)$/i.test(text) ? 'high' : /^medium$/i.test(text) ? 'medium' : ''
+      : /progress|review|test|qa|uat/i.test(text) ? 'doing' : /done|ready|approved/i.test(text) ? 'done' : ''
+  el.className = `pill ${tone}`.trim()
+  el.textContent = text
+  return el
+}
+
 function paint() {
   const needle = filter.value.trim().toLowerCase()
   const shown = tickets
@@ -44,6 +56,7 @@ function paint() {
         cell.className = col === 'summary' ? 'summary' : col === 'key' || col === 'updated' ? 'nowrap' : ''
         if (col === 'key') cell.append(anchor(t.url, t.key))
         else if (col === 'prs') linkedPRs(t.key, prs).forEach((p, i) => cell.append(i ? ', ' : '', anchor(p.url, `${p.repo.split('/')[1]}#${p.number}`)))
+        else if ((col === 'status' || col === 'priority') && t[col]) cell.append(pill(col, t[col]))
         else cell.textContent = col === 'updated' ? t.updated.slice(0, 10) : value(t, col)
       }
       return row
