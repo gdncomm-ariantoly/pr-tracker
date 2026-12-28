@@ -44,10 +44,19 @@ function el(tag, className, text) {
   return node
 }
 
-const typeIcon = (/** @type {string} */ type) => {
-  const icon = el('span', `type ${type.toLowerCase().replace(/[^a-z]+/g, '-')}`, type.slice(0, 1).toUpperCase())
-  icon.title = type
-  return icon
+/** Jira's own icon for the issue type; a coloured letter if it cannot load. @param {Ticket} t */
+function typeIcon(t) {
+  const letter = el('span', `type ${t.type.toLowerCase().replace(/[^a-z]+/g, '-')}`, t.type.slice(0, 1).toUpperCase())
+  letter.title = t.type
+  if (!t.typeIcon) return letter
+  const image = document.createElement('img')
+  image.className = 'type-image'
+  image.src = t.typeIcon
+  image.alt = t.type
+  image.title = t.type
+  image.referrerPolicy = 'no-referrer'
+  image.addEventListener('error', () => image.replaceWith(letter))
+  return image
 }
 
 /** Jira's arrows. @param {string} priority */
@@ -92,7 +101,7 @@ function card(t) {
   const foot = el('div', 'foot')
   const key = anchor(t.url, t.key)
   key.className = 'key'
-  foot.append(typeIcon(t.type), key, priorityIcon(t.priority), ...prLinks(t), el('span', 'spacer'))
+  foot.append(typeIcon(t), key, priorityIcon(t.priority), ...prLinks(t), el('span', 'spacer'))
   if (t.points !== null) foot.append(el('span', 'points', String(t.points)))
   if (t.assignee) {
     const who = el('span', 'who', t.assignee.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())
@@ -165,8 +174,8 @@ function row(t) {
     chip.title = `${name}: ${text}`
     return chip
   }
-  const fields = [...labelChips(t.labels, tag), ...(t.completion ? [tag('version done-when', 'Completion criteria', t.completion)] : [])]
-  node.append(typeIcon(t.type), key, tag('version type-name', 'Type', t.type), el('span', 'title', t.summary), ...fields, ...prLinks(t), ...[t.fixVersions].flat().filter(Boolean).map((v) => el('span', 'version', String(v))), lozenge(t), el('span', 'points', t.points === null ? '-' : String(t.points)), priorityIcon(t.priority), who, assess(t))
+  const fields = [tag('version type-name', 'Type', t.type), ...labelChips(t.labels, tag), ...(t.completion ? [tag('version done-when', 'Completion criteria', t.completion)] : [])]
+  node.append(typeIcon(t), key, el('span', 'title', t.summary), ...fields, ...prLinks(t), ...[t.fixVersions].flat().filter(Boolean).map((v) => el('span', 'version', String(v))), lozenge(t), el('span', 'points', t.points === null ? '-' : String(t.points)), priorityIcon(t.priority), who, assess(t))
   return node
 }
 

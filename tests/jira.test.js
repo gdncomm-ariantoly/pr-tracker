@@ -26,7 +26,7 @@ function fakeJira(pages, sent = []) {
 
 test('maps fields, using the discovered story point and sprint ids', async () => {
   const full = issue('TRF-1', {
-    issuetype: { name: 'Task' },
+    issuetype: { name: 'Task', iconUrl: 'https://x.atlassian.net/icon/10318' },
     priority: { name: 'High' },
     assignee: { displayName: 'Ari' },
     fixVersions: [{ name: '1.0' }],
@@ -41,7 +41,7 @@ test('maps fields, using the discovered story point and sprint ids', async () =>
     cf_4: { value: 'Released' },
   })
   const [t] = await fetchTickets({ ...creds, fetchImpl: fakeJira([{ issues: [full] }]) })
-  assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700', labels: ['l'], components: ['c'], completion: 'Released', estimate: 7200, spent: 60, remaining: 0, sprints: [{ id: 1, name: 'SP1', state: 'closed' }, { id: 2, name: 'SP2', state: 'active' }] })
+  assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', category: 'new', type: 'Task', typeIcon: 'https://x.atlassian.net/icon/10318', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700', labels: ['l'], components: ['c'], completion: 'Released', estimate: 7200, spent: 60, remaining: 0, sprints: [{ id: 1, name: 'SP1', state: 'closed' }, { id: 2, name: 'SP2', state: 'active' }] })
 })
 
 test('follows nextPageToken', async () => {
@@ -95,4 +95,10 @@ test('refuses a Jira address outside atlassian.net', async () => {
 
 test('board and backlog also keep finished tickets of the active sprint', () => {
   assert.match(JQL, /\(statusCategory != Done OR sprint in openSprints\(\)\)/)
+})
+
+test('takes a type icon only from the Jira site itself', async () => {
+  const odd = issue('A-1', { issuetype: { name: 'Task', iconUrl: 'https://evil.example/pixel' } })
+  const [t] = await fetchTickets({ ...creds, fetchImpl: fakeJira([{ issues: [odd] }]) })
+  assert.equal(t?.typeIcon, '')
 })

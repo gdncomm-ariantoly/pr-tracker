@@ -28,6 +28,7 @@ td.nowrap { white-space: nowrap; }
 .issue .tag { justify-self: start; font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--info-bg); color: var(--info-fg); }
 .issue .foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
 .issue .foot a.key { color: var(--muted); font-weight: 600; }
+.type-image { width: 16px; height: 16px; flex: none; vertical-align: -3px; }
 .type { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; background: #4c9aff; }
 .type.bug { background: #e5493a; } .type.story { background: #36b37e; } .type.epic { background: #8b5cf6; }
 .prio { font-weight: 800; color: var(--muted); }
@@ -48,7 +49,6 @@ body.jira header .dash { border-color: var(--line); }
 .row .title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row .version { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
 .row .label { color: var(--link); max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
-.row .type-name { min-width: 3.5em; text-align: center; }
 .row .more-labels { padding: 0 6px; font-size: 11px; }
 .row .done-when { color: var(--warn-fg); }
 .row { flex-wrap: wrap; }
