@@ -125,7 +125,7 @@ The dashboard is called **My Dashboard**, with a menu under the name: **PR**, **
 - **Claude buttons** (need the helper, v5: re-run `sh native/install.sh <extension-id>`): **Code review** on every PR (`/growth-review:code-review`), **Check comments** on your own PRs (`/pr-comments`, needs a clone under `~/Repository`), **Assess** on Jira tickets (`/dev-assessment-e2e`). They start a normal saved session in Terminal, or pre-fill the Claude app (Settings).
 - **Claude Sessions** lists the 30 newest sessions not archived in the Claude app, with **Resume in Terminal** and **Copy command**.
 - The first time a Claude button opens Terminal, macOS asks to let Chrome control Terminal: allow it.
-- **Jira** shows your open tickets as a board or a backlog grouped by sprint, and **Dashboard** shows one sprint: story points, time, status, label, component, version. In Settings enter the site (`https://<site>.atlassian.net`), your email and an API token, then **Save Jira** and accept Chrome's prompt. The Jira page shows the same fields until it is set up.
+- **Jira** shows your open tickets as a board or a backlog grouped by sprint (each row with type, labels and completion criteria), and **Dashboard** shows one sprint: story points, time, status, label, component, version. In Settings enter the site (`https://<site>.atlassian.net`), your email and an API token, then **Save Jira** and accept Chrome's prompt. The Jira page shows the same fields until it is set up.
 
 ## Install
 

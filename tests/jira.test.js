@@ -8,6 +8,7 @@ const FIELDS = [
   { id: 'cf_1', name: 'Story point estimate' },
   { id: 'cf_2', name: 'Story Points' },
   { id: 'cf_3', name: 'Sprint' },
+  { id: 'cf_4', name: 'Completion Criteria' },
 ]
 const issue = (/** @type {string} */ key, /** @type {object} */ fields = {}) => ({ key, fields: { summary: 's', status: { name: 'Open', statusCategory: { key: 'new' } }, ...fields } })
 
@@ -37,9 +38,10 @@ test('maps fields, using the discovered story point and sprint ids', async () =>
     components: [{ name: 'c' }],
     timeoriginalestimate: 7200,
     timespent: 60,
+    cf_4: { value: 'Released' },
   })
   const [t] = await fetchTickets({ ...creds, fetchImpl: fakeJira([{ issues: [full] }]) })
-  assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700', labels: ['l'], components: ['c'], estimate: 7200, spent: 60, remaining: 0, sprints: [{ id: 1, name: 'SP1', state: 'closed' }, { id: 2, name: 'SP2', state: 'active' }] })
+  assert.deepEqual(t, { key: 'TRF-1', url: 'https://x.atlassian.net/browse/TRF-1', summary: 's', status: 'Open', category: 'new', type: 'Task', priority: 'High', points: 3, sprint: 'SP2', assignee: 'Ari', fixVersions: ['1.0'], updated: '2026-12-01T00:00:00.000+0700', labels: ['l'], components: ['c'], completion: 'Released', estimate: 7200, spent: 60, remaining: 0, sprints: [{ id: 1, name: 'SP1', state: 'closed' }, { id: 2, name: 'SP2', state: 'active' }] })
 })
 
 test('follows nextPageToken', async () => {

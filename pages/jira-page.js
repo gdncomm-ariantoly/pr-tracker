@@ -11,7 +11,7 @@ import { jiraCredentials, loadJira } from './jira-store.js'
 /** @typedef {import('../lib/jira.js').Ticket} Ticket */
 
 /** What the filter searches. */
-const COLUMNS = /** @type {const} */ (['key', 'summary', 'status', 'type', 'priority', 'sprint', 'assignee', 'fixVersions', 'prs'])
+const COLUMNS = /** @type {const} */ (['key', 'summary', 'status', 'type', 'priority', 'sprint', 'assignee', 'fixVersions', 'labels', 'completion', 'prs'])
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id))
 const filter = /** @type {HTMLInputElement} */ ($('filter'))
 
@@ -137,7 +137,13 @@ function row(t) {
   key.className = 'key'
   const who = el('span', 'who', t.assignee.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())
   who.title = t.assignee
-  node.append(typeIcon(t.type), key, el('span', 'title', t.summary), ...prLinks(t), ...[t.fixVersions].flat().filter(Boolean).map((v) => el('span', 'version', String(v))), lozenge(t), el('span', 'points', t.points === null ? '-' : String(t.points)), priorityIcon(t.priority), who, assess(t))
+  const tag = (/** @type {string} */ className, /** @type {string} */ name, /** @type {string} */ text) => {
+    const chip = el('span', className, text)
+    chip.title = `${name}: ${text}`
+    return chip
+  }
+  const fields = [tag('version', 'Type', t.type), ...t.labels.map((l) => tag('version label', 'Label', l)), ...(t.completion ? [tag('version done-when', 'Completion criteria', t.completion)] : [])]
+  node.append(typeIcon(t.type), key, el('span', 'title', t.summary), ...fields, ...prLinks(t), ...[t.fixVersions].flat().filter(Boolean).map((v) => el('span', 'version', String(v))), lozenge(t), el('span', 'points', t.points === null ? '-' : String(t.points)), priorityIcon(t.priority), who, assess(t))
   return node
 }
 

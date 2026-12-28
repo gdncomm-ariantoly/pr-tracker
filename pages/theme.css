@@ -75,6 +75,10 @@ body.jira header button, body.jira header input { color: var(--fg); background: 
 .bar h1, #toggle-settings, #tab-signals { display: none !important; }
 .inbox { top: 16px; }
 
+/* OrgSignals: the scorecard alone, without PR counts or updates */
+body.view-signals .tiles, body.view-signals .inbox { display: none !important; }
+body.view-signals .layout { grid-template-columns: minmax(0, 1fr); }
+
 /* settings: a page, not a pop-up */
 body.view-settings .layout { display: block; max-width: 900px; }
 body.view-settings .content > :not(#settings-dialog), body.view-settings .inbox, body.view-settings .bar { display: none !important; }
@@ -115,8 +119,12 @@ body.jira header .dash { border-color: var(--line); }
 .row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 13px; }
 .row + .row { border-top: 1px solid var(--line); }
 .row .key { color: var(--muted); font-weight: 600; white-space: nowrap; }
-.row .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row .title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row .version { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+.row .label { color: var(--link); }
+.row .done-when { color: var(--warn-fg); }
+.row { flex-wrap: wrap; }
+.row .title { min-width: 240px; }
 .row .points { padding: 0 6px; font-size: 12px; }
 .row button { font-size: 12px; padding: 2px 10px; }
 

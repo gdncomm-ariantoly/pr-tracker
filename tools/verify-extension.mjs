@@ -688,6 +688,12 @@ async function verify(context, id) {
   check('PR in the menu shows PRs even after OrgSignals was open', (await away.page.getAttribute('#tab-signals', 'aria-selected')) === 'false')
   await away.page.close()
 
+  await page.click('.side a[data-nav=orgsignals]')
+  check('OrgSignals shows no summary tiles or Updates panel', (await page.isHidden('.tiles')) && (await page.isHidden('.inbox')))
+  await page.click('.side a[data-nav=pr]')
+  await page.waitForSelector('.inbox', { state: 'visible', timeout: 3000 }).catch(() => {})
+  check('and PR brings both back', (await page.isVisible('.tiles')) && (await page.isVisible('.inbox')))
+
   // My Dashboard: the menu, the Claude buttons and the other two pages.
   await page.click('#tab-toReview')
   check('every PR card has a Code review button', (await page.locator('article.pr >> text=Code review').count()) === (await page.locator('article.pr').count()))

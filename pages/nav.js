@@ -54,6 +54,7 @@ function start() {
     const settings = document.querySelector('#settings-dialog[open]')
     const active = settings ? 'settings' : activeItem(location.pathname, selected())
     for (const a of links) a.toggleAttribute('aria-current', a.dataset.nav === active)
+    document.body.classList.toggle('view-signals', active === 'orgsignals')
     // Only the dashboard knows the score; other pages repeat what it last showed, so nothing moves.
     const signals = document.getElementById('tab-signals')
     if (!signals || !document.documentElement.dataset.ready) return
