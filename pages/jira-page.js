@@ -5,7 +5,8 @@ import { fetchTickets } from '../lib/jira.js'
 import { linkedPRs } from '../lib/jira-links.mjs'
 import { backlogGroups } from '../lib/stats.js'
 import { loadSnapshot } from '../lib/store.js'
-import { jiraCredentials } from './jira-store.js'
+import { wireJiraForm } from './jira-form.js'
+import { jiraCredentials, loadJira } from './jira-store.js'
 
 /** @typedef {import('../lib/jira.js').Ticket} Ticket */
 
@@ -187,6 +188,17 @@ async function load() {
   }
 }
 
+async function setup() {
+  const jira = await loadJira()
+  if (jira.url && jira.user && jira.token) return
+  $('jira-setup').hidden = false
+  await wireJiraForm(() => {
+    $('jira-setup').hidden = true
+    void load()
+  })
+}
+
+void setup()
 filter.addEventListener('input', paint)
 $('refresh').addEventListener('click', () => void load())
 void load()

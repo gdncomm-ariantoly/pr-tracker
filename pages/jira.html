@@ -23,6 +23,15 @@
       <button type="button" id="refresh">Refresh</button>
     </header>
     <p id="error" role="alert" hidden></p>
+    <section id="jira-setup" class="setup" hidden>
+      <h2>Connect Jira</h2>
+      <p class="muted">Saved in this extension only. Create a token at id.atlassian.com → Security → API tokens.</p>
+      <input type="text" id="jira-url" spellcheck="false" placeholder="https://your-site.atlassian.net" aria-label="Jira address" />
+      <input type="email" id="jira-user" autocomplete="off" placeholder="Jira email" aria-label="Jira email" />
+      <input type="password" id="jira-token" autocomplete="off" placeholder="Jira API token" aria-label="Jira API token" />
+      <button type="button" id="jira-save">Save Jira</button>
+      <p id="jira-status" role="status"></p>
+    </section>
     <div class="board" id="board"></div>
     <div class="dashboard" id="dashboard" hidden></div>
     <div class="backlog" id="list"></div>

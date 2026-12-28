@@ -71,7 +71,7 @@ body.jira header button, body.jira header input { color: var(--fg); background: 
 .side .menu { display: flex; gap: 4px; flex-wrap: wrap; }
 .side a { color: var(--muted); font-weight: 600; padding: 8px 14px; border-bottom: 3px solid transparent; text-decoration: none; }
 .side a:hover { color: #fff; text-decoration: none; }
-.side a[aria-current] { color: #fff; border-bottom-color: #f78166; }
+.side a[aria-current] { color: #fff; border-bottom-color: #4493f8; }
 .bar h1, #toggle-settings, #tab-signals { display: none !important; }
 .inbox { top: 16px; }
 
@@ -124,6 +124,11 @@ body.jira header .dash { border-color: var(--line); }
 tr.group-row td { font-weight: 700; }
 tr.group-row button { border: 0; background: none; font-weight: 700; padding: 0; }
 body.jira header button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* first-time Jira setup */
+.setup { margin: 16px 28px; max-width: 440px; display: grid; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.setup h2, .setup p { margin: 0; }
+.setup button { justify-self: start; background: var(--accent); border-color: transparent; color: var(--accent-fg); }
 
 /* Jira statistics */
 .dashboard { margin: 16px 28px 32px; display: grid; gap: 14px; }

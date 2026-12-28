@@ -697,6 +697,7 @@ async function verify(context, id) {
   for (const [file, ready] of /** @type {const} */ ([['jira.html', '#error:not([hidden])'], ['sessions.html', '#error:not([hidden])']])) {
     const other = await openPage(context, `chrome-extension://${id}/pages/${file}`)
     await other.page.waitForSelector(ready)
+    if (file === 'jira.html') check('an unconfigured Jira page offers the setup form right there', await other.page.isVisible('#jira-setup #jira-token'))
     check(`${file} loads with the menu and names what is missing`, (await other.page.locator('.side a').count()) === 5 && /Settings|helper/.test((await other.page.textContent('#error')) ?? '') && other.errors.length === 0, other.errors[0])
     await other.page.close()
   }
