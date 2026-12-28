@@ -26,7 +26,7 @@ import path from 'node:path'
 const URL_RE = /github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/g
 const GH_NUM_FIRST = /\bgh pr (\w+)\s+(\d+)\b[^\n]{0,200}?--repo[= ]([\w.-]+\/[\w.-]+)/g
 const GH_REPO_FIRST = /\bgh pr (\w+)\s+--repo[= ]([\w.-]+\/[\w.-]+)\s+(\d+)\b/g
-const REVIEWISH = /\bgh pr (?:review|comment)\b|\/code-review\b|\breview(?:ing)? (?:this|the|my)? ?(?:pr|pull request)\b|claude-code-session:/i
+const REVIEWISH = /\bgh pr (?:review|comment)\b|\/(?:growth-review:)?code-review\b|\breview(?:ing)? (?:this|the|my)? ?(?:pr|pull request)\b|claude-code-session:/i
 const TITLE_RE = /"customTitle":"((?:[^"\\]|\\.){1,200})"/
 const SUMMARY_RE = /"type":"summary","summary":"((?:[^"\\]|\\.){1,200})"/
 const CWD_RE = /"cwd":"((?:[^"\\]|\\.){1,500})"/

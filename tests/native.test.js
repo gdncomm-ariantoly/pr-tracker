@@ -262,3 +262,10 @@ describe('install.sh', () => {
     }
   })
 })
+
+describe('plugin review command', () => {
+  it('counts a /growth-review:code-review line as a review', () => {
+    const line = JSON.stringify({ type: 'user', message: { content: '/growth-review:code-review https://github.com/gdncomm/x/pull/1' } })
+    assert.equal(sessionsFor({ 'a.jsonl': { ...indexTranscript(line), mtimeMs: 0, size: 0 } }, ['gdncomm/x#1'])['gdncomm/x#1']?.[0]?.kind, 'review')
+  })
+})
