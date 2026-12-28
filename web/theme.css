@@ -95,3 +95,6 @@ body:has(> .side) { padding-left: 216px; }
   .side { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
   .side .brand { padding: 4px 8px; }
 }
+body.jira:has(> .side) { padding-left: 216px; }
+.side a, body.jira .side a { text-decoration: none; }
+@media (max-width: 800px) { body.jira:has(> .side) { padding-left: 0; } }
