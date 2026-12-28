@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -16,6 +16,7 @@ function projects() {
   const line = (/** @type {string} */ at, /** @type {string} */ text) => JSON.stringify({ type: 'user', cwd: '/tmp/x', timestamp: at, message: { content: text } })
   writeFileSync(path.join(root, 'p', `${A}.jsonl`), line('2026-12-01T00:00:00Z', 'old one'))
   writeFileSync(path.join(root, 'p', `${B}.jsonl`), line('2026-12-02T00:00:00Z', 'review https://github.com/gdncomm/x/pull/3'))
+  utimesSync(path.join(root, 'p', `${A}.jsonl`), new Date('2026-12-01'), new Date('2026-12-01'))
   return root
 }
 
@@ -41,13 +42,16 @@ test('the menu marks where you are', () => {
   assert.equal(activeItem('/pages/sessions.html', ''), 'sessions')
 })
 
-test('marks sessions archived in the desktop app and uses its title', () => {
+test('leaves out sessions archived in the desktop app and uses its titles', () => {
   const desktop = mkdtempSync(path.join(tmpdir(), 'prt-desktop-'))
   mkdirSync(path.join(desktop, 'a/b'), { recursive: true })
-  writeFileSync(path.join(desktop, 'a/b/local_1.json'), JSON.stringify({ cliSessionId: A, isArchived: true, title: 'Named in app' }))
+  writeFileSync(path.join(desktop, 'a/b/local_1.json'), JSON.stringify({ cliSessionId: A, isArchived: true }))
   writeFileSync(path.join(desktop, 'a/b/local_2.json'), '{broken')
-  const byId = Object.fromEntries(listSessions(projects(), desktop).map((s) => [s.sessionId, s]))
-  assert.equal(byId[A]?.archived, true)
-  assert.equal(byId[A]?.title, 'Named in app')
-  assert.equal(byId[B]?.archived, false)
+  writeFileSync(path.join(desktop, 'a/b/local_3.json'), JSON.stringify({ cliSessionId: B, title: 'Named in app' }))
+  const list = listSessions(projects(), desktop)
+  assert.deepEqual(list.map((s) => [s.sessionId, s.title]), [[B, 'Named in app']])
+})
+
+test('reads no more transcripts than it shows', () => {
+  assert.deepEqual(listSessions(projects(), '/nowhere', 1).map((s) => s.sessionId), [B])
 })

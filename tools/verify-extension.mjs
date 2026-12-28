@@ -171,6 +171,7 @@ async function verify(context, id) {
   check('PR in the menu leaves it', await page.isVisible('#refresh'))
   await page.click('.side a[data-nav=settings]')
   await page.waitForSelector('#settings-dialog[open]')
+  check('it takes the page flow, not a floating box', await page.evaluate(() => getComputedStyle(/** @type {Element} */ (document.getElementById('settings-dialog'))).position === 'static'))
   check('Settings in the menu opens it again', await page.isVisible('#jira-url'))
   check('Settings has no Jenkins job link field', (await page.locator('#jenkins').count()) === 0)
   check('no request made without a token', authHeaders.length === 0)
@@ -678,6 +679,14 @@ async function verify(context, id) {
     const cards = [...document.querySelectorAll('details.stale[open] > .pr')]
     return cards.length < 2 || cards[1].getBoundingClientRect().top - cards[0].getBoundingClientRect().bottom >= 6
   }))
+
+  await page.click('.side a[data-nav=orgsignals]')
+  const away = await openPage(context, `chrome-extension://${id}/pages/jira.html`)
+  await away.page.click('.side a[data-nav=pr]')
+  await away.page.waitForSelector('html[data-ready]', { timeout: 5000 }).catch(() => {})
+  await away.page.waitForTimeout(300)
+  check('PR in the menu shows PRs even after OrgSignals was open', (await away.page.getAttribute('#tab-signals', 'aria-selected')) === 'false')
+  await away.page.close()
 
   // My Dashboard: the menu, the Claude buttons and the other two pages.
   await page.click('#tab-toReview')

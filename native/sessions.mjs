@@ -1,13 +1,13 @@
 /** The Claude Code sessions saved on this Mac: list them, and resume one in Terminal. */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { findClaude } from './host.mjs'
 import { openInTerminal } from './launch.mjs'
-import { indexAll } from './scan.mjs'
+import { indexTranscript } from './scan.mjs'
 
 export const PROJECTS = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, 'projects') : path.join(homedir(), '.claude', 'projects')
-const LIMIT = 500
+const LIMIT = 30
 /** Where the desktop app records its sessions, including which are archived. */
 export const DESKTOP = path.join(homedir(), 'Library', 'Application Support', 'Claude', 'claude-code-sessions')
 
@@ -32,35 +32,57 @@ function desktopRecords(dir) {
   return out
 }
 
-/** @type {Map<string, Record<string, import('./scan.mjs').FileIndex>>} */
-const caches = new Map()
-
-/** Only changed transcripts are re-read. @param {string} root */
-function index(root) {
-  const next = indexAll(root, caches.get(root))
-  caches.set(root, next)
-  return next
+/** Transcript files, newest first. Only their times are looked at. @param {string} root */
+function transcripts(root) {
+  const out = []
+  try {
+    for (const project of readdirSync(root)) {
+      try {
+        for (const name of readdirSync(path.join(root, project))) {
+          if (!name.endsWith('.jsonl')) continue
+          const file = path.join(root, project, name)
+          out.push({ sessionId: name.slice(0, -6), file, at: statSync(file).mtimeMs })
+        }
+      } catch {
+        // not a folder, or gone
+      }
+    }
+  } catch {
+    // no sessions yet
+  }
+  return out.sort((a, b) => b.at - a.at)
 }
 
-/** Newest first. @param {string} [root] @param {string} [desktop] */
-export function listSessions(root = PROJECTS, desktop = DESKTOP) {
+/** @param {string} file */
+function read(file) {
+  try {
+    return indexTranscript(readFileSync(file, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/** The newest sessions that are not archived. @param {string} [root] @param {string} [desktop] @param {number} [limit] */
+export function listSessions(root = PROJECTS, desktop = DESKTOP, limit = LIMIT) {
   const records = desktopRecords(desktop)
-  return Object.entries(index(root))
-    .map(([file, e]) => {
-      const sessionId = path.basename(file, '.jsonl')
-      const record = records.get(sessionId)
-      return { sessionId, cwd: e.cwd, title: record?.title || e.title, lastAt: e.lastAt, prs: Object.keys(e.prs), archived: record?.archived ?? false }
-    })
-    .filter((s) => s.cwd)
-    .sort((a, b) => b.lastAt.localeCompare(a.lastAt))
-    .slice(0, LIMIT)
+  const out = []
+  for (const { sessionId, file } of transcripts(root)) {
+    if (out.length >= limit) break
+    const record = records.get(sessionId)
+    if (record?.archived) continue
+    const e = read(file)
+    if (!e?.cwd) continue
+    out.push({ sessionId, cwd: e.cwd, title: record?.title || e.title, lastAt: e.lastAt, prs: Object.keys(e.prs) })
+  }
+  return out.sort((a, b) => b.lastAt.localeCompare(a.lastAt))
 }
 
 /** The folder comes from the transcript, never from the request. @param {string} root @param {unknown} sessionId */
 export function resumeTarget(root, sessionId) {
-  const found = typeof sessionId === 'string' && /^[0-9a-f-]{36}$/i.test(sessionId) ? listSessions(root).find((s) => s.sessionId === sessionId) : undefined
-  if (!found) throw Object.assign(new Error('that session no longer exists'), { status: 400 })
-  return { sessionId: found.sessionId, cwd: found.cwd }
+  const found = typeof sessionId === 'string' && /^[0-9a-f-]{36}$/i.test(sessionId) ? transcripts(root).find((t) => t.sessionId === sessionId) : undefined
+  const cwd = found && read(found.file)?.cwd
+  if (!found || !cwd) throw Object.assign(new Error('that session no longer exists'), { status: 400 })
+  return { sessionId: found.sessionId, cwd }
 }
 
 const quote = (/** @type {string} */ s) => `'${s.replaceAll("'", `'\\''`)}'`

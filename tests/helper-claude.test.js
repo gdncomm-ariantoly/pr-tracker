@@ -10,9 +10,9 @@ function sandbox() {
   const dir = mkdtempSync(path.join(tmpdir(), 'prt-helper-'))
   const log = path.join(dir, 'opened')
   const open = path.join(dir, 'open')
-  writeFileSync(open, `#!/bin/sh\necho "$@" > '${log}'\n`)
+  writeFileSync(open, `#!/bin/sh\nprintf '%s\\n' "$@" > '${log}'\n`)
   chmodSync(open, 0o755)
-  Object.assign(process.env, { PR_TRACKER_OPEN: open, PR_TRACKER_LAUNCH_DIR: dir, PR_TRACKER_CLAUDE: open })
+  Object.assign(process.env, { PR_TRACKER_OSASCRIPT: open, PR_TRACKER_LAUNCH_DIR: dir, PR_TRACKER_CLAUDE: open })
   return { dir, log }
 }
 
@@ -22,7 +22,11 @@ test('a claude request opens Terminal on a launch script', async () => {
   assert.equal(answer.ok, true)
   const script = path.join(dir, 'assess-TRF-1.command')
   assert.match(readFileSync(script, 'utf8'), /'\/dev-assessment-e2e TRF-1'/)
-  assert.equal(readFileSync(log, 'utf8').trim(), `-a Terminal ${script}`)
+  // A .command file written by a helper Chrome started is quarantined and Gatekeeper refuses it,
+  // so Terminal is told to run the script with zsh instead of opening the file.
+  const sent = readFileSync(log, 'utf8')
+  assert.match(sent, /do script "\/bin\/zsh " & quoted form of/)
+  assert.ok(sent.trim().endsWith(script))
 })
 
 test('for the desktop app it answers a link and opens nothing', async () => {

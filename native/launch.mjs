@@ -7,7 +7,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { findClaude } from './host.mjs'
-import { linkedPRs } from '../lib/jira-links.js'
+import { linkedPRs } from '../lib/jira-links.mjs'
 
 export const DEFAULT_COMMAND = '/growth-review:code-review {url}'
 
@@ -102,7 +102,14 @@ export async function openInTerminal(name, script) {
   await mkdir(dir, { recursive: true, mode: 0o700 })
   const file = path.join(dir, `${name}.command`)
   await writeFile(file, script, { mode: 0o700 })
-  await new Promise((resolve, reject) => execFile(process.env.PR_TRACKER_OPEN || '/usr/bin/open', ['-a', 'Terminal', file], (error) => (error ? reject(new Error(`Terminal did not open: ${error.message}`)) : resolve(undefined))))
+  // Not `open file.command`: a file written by a helper Chrome started is quarantined, and Gatekeeper
+  // refuses to open it. Asking Terminal to run it goes through macOS's Automation prompt instead.
+  const apple = ['on run argv', 'tell application "Terminal"', 'activate', 'do script "/bin/zsh " & quoted form of (item 1 of argv)', 'end tell', 'end run']
+  await new Promise((resolve, reject) =>
+    execFile(process.env.PR_TRACKER_OSASCRIPT || '/usr/bin/osascript', [...apple.flatMap((line) => ['-e', line]), file], (error) =>
+      error ? reject(new Error(/-1743/.test(error.message) ? 'allow Chrome to control Terminal: System Settings > Privacy & Security > Automation' : `Terminal did not open: ${error.message}`)) : resolve(undefined),
+    ),
+  )
 }
 
 /** One button press from the extension. @param {any} request */

@@ -1,17 +1,16 @@
-/** The Jira table. Ticket text goes in through textContent only. */
+/** Jira board, backlog list and dashboard. Ticket text goes in through textContent only. */
 import { actionButton } from './actions.js'
 import { paintDashboard } from './jira-dashboard.js'
 import { fetchTickets } from '../lib/jira.js'
-import { linkedPRs } from '../lib/jira-links.js'
+import { linkedPRs } from '../lib/jira-links.mjs'
+import { backlogGroups } from '../lib/stats.js'
 import { loadSnapshot } from '../lib/store.js'
 import { jiraCredentials } from './jira-store.js'
 
 /** @typedef {import('../lib/jira.js').Ticket} Ticket */
 
-const COLUMNS = /** @type {[keyof Ticket | 'prs', string][]} */ ([
-  ['key', 'Key'], ['summary', 'Summary'], ['status', 'Status'], ['type', 'Type'], ['priority', 'Priority'], ['points', 'Points'],
-  ['sprint', 'Sprint'], ['assignee', 'Assignee'], ['fixVersions', 'Fix version'], ['prs', 'Linked PRs'], ['updated', 'Updated'],
-])
+/** What the filter searches. */
+const COLUMNS = /** @type {const} */ (['key', 'summary', 'status', 'type', 'priority', 'sprint', 'assignee', 'fixVersions', 'prs'])
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id))
 const filter = /** @type {HTMLInputElement} */ ($('filter'))
 
@@ -19,7 +18,8 @@ const filter = /** @type {HTMLInputElement} */ ($('filter'))
 let tickets = []
 /** @type {any[]} */
 let prs = []
-let sort = { col: /** @type {string} */ ('updated'), dir: -1 }
+/** Sprint sections folded by hand. */
+const folded = new Set()
 let view = ['list', 'dashboard'].includes(localStorage.getItem('jira-view') ?? '') ? String(localStorage.getItem('jira-view')) : 'board'
 
 const value = (/** @type {Ticket} */ t, /** @type {string} */ col) =>
@@ -64,6 +64,11 @@ const prLinks = (/** @type {Ticket} */ t) => linkedPRs(t.key, prs).map((p) => an
 function fail(/** @type {unknown} */ error) {
   $('error').hidden = false
   $('error').textContent = error instanceof Error ? error.message : String(error)
+  if (/Settings/.test($('error').textContent ?? '')) {
+    const link = anchor('app.html#settings', 'Open Settings')
+    link.target = '_self'
+    $('error').append(' · ', link)
+  }
 }
 
 const assess = (/** @type {Ticket} */ t) => actionButton('Assess', { action: 'assess', key: t.key }, fail)
@@ -113,9 +118,7 @@ function paintBoard(shown) {
 
 function paint() {
   const needle = filter.value.trim().toLowerCase()
-  const shown = tickets
-    .filter((t) => !needle || COLUMNS.some(([col]) => value(t, col).toLowerCase().includes(needle)))
-    .sort((a, b) => sort.dir * value(a, sort.col).localeCompare(value(b, sort.col), undefined, { numeric: true }))
+  const shown = tickets.filter((t) => !needle || COLUMNS.some((col) => value(t, col).toLowerCase().includes(needle)))
   $('count').textContent = `${shown.length} of ${tickets.length}`
   for (const btn of document.querySelectorAll('[data-view]')) btn.setAttribute('aria-pressed', String(btn.getAttribute('data-view') === view))
   $('board').hidden = view !== 'board'
@@ -123,20 +126,36 @@ function paint() {
   if (view === 'dashboard') void dashboard().catch(fail)
   $('list').hidden = view !== 'list'
   paintBoard(shown)
-  $('rows').replaceChildren(
-    ...shown.map((t) => {
-      const row = document.createElement('tr')
-      for (const [col] of COLUMNS) {
-        const cell = row.insertCell()
-        cell.className = col === 'summary' ? 'summary' : col === 'key' || col === 'updated' ? 'nowrap' : ''
-        if (col === 'key') cell.append(typeIcon(t.type), anchor(t.url, t.key))
-        else if (col === 'prs') prLinks(t).forEach((a, i) => cell.append(i ? ', ' : '', a))
-        else if (col === 'status') cell.append(lozenge(t))
-        else if (col === 'priority') cell.append(priorityIcon(t.priority), ` ${t.priority}`)
-        else cell.textContent = col === 'updated' ? t.updated.slice(0, 10) : value(t, col)
-      }
-      row.insertCell().append(assess(t))
-      return row
+  paintBacklog(shown)
+}
+
+/** @param {Ticket} t */
+function row(t) {
+  const node = el('li', 'row')
+  const key = anchor(t.url, t.key)
+  key.className = 'key'
+  const who = el('span', 'who', t.assignee.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())
+  who.title = t.assignee
+  node.append(typeIcon(t.type), key, el('span', 'title', t.summary), ...prLinks(t), ...[t.fixVersions].flat().filter(Boolean).map((v) => el('span', 'version', String(v))), lozenge(t), el('span', 'points', t.points === null ? '-' : String(t.points)), priorityIcon(t.priority), who, assess(t))
+  return node
+}
+
+/** @param {Ticket[]} shown */
+function paintBacklog(shown) {
+  $('list').replaceChildren(
+    ...backlogGroups(shown).map((group) => {
+      const section = document.createElement('details')
+      section.className = 'sprint-box'
+      section.open = !folded.has(group.name)
+      section.addEventListener('toggle', () => (section.open ? folded.delete(group.name) : folded.add(group.name)))
+      const head = document.createElement('summary')
+      head.append(el('strong', '', group.name), el('span', 'muted', `${group.tickets.length} issues`), el('span', 'spacer'))
+      if (group.state) head.append(el('span', `pill ${group.state === 'active' ? 'doing' : ''}`.trim(), group.state))
+      head.append(el('span', 'points', String(group.points)))
+      const rows = el('ul', 'rows')
+      rows.append(...group.tickets.map(row))
+      section.append(head, rows)
+      return section
     }),
   )
 }
@@ -148,23 +167,6 @@ for (const btn of document.querySelectorAll('[data-view]')) {
     paint()
   })
 }
-
-$('head').append(
-  ...COLUMNS.map(([col, label]) => {
-    const th = document.createElement('th')
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.textContent = label
-    btn.addEventListener('click', () => {
-      sort = { col, dir: sort.col === col ? -sort.dir : 1 }
-      paint()
-    })
-    th.append(btn)
-    return th
-  }),
-)
-
-$('head').append(document.createElement('th'))
 
 async function load() {
   const button = /** @type {HTMLButtonElement} */ ($('refresh'))
@@ -179,8 +181,7 @@ async function load() {
     paint()
   } catch (error) {
     $('count').textContent = ''
-    $('error').hidden = false
-    $('error').textContent = error instanceof Error ? error.message : String(error)
+    fail(error)
   } finally {
     button.disabled = false
   }

@@ -37,6 +37,15 @@ function start() {
   menu.className = 'menu'
   menu.append(...links)
   nav.append(brand, menu)
+  try {
+    const last = JSON.parse(localStorage.getItem('nav-signals') ?? '{}')
+    if (last.label) links[1].textContent = last.label
+    links[1].hidden = last.hidden === true
+  } catch {
+    // first visit
+  }
+  // Coming from another page: don't show the PR list on the way to Settings.
+  if (location.hash === '#settings') document.body.classList.add('view-settings')
   document.body.prepend(nav)
 
   const click = (/** @type {string} */ id) => document.getElementById(id)?.click()
@@ -45,17 +54,20 @@ function start() {
     const settings = document.querySelector('#settings-dialog[open]')
     const active = settings ? 'settings' : activeItem(location.pathname, selected())
     for (const a of links) a.toggleAttribute('aria-current', a.dataset.nav === active)
+    // Only the dashboard knows the score; other pages repeat what it last showed, so nothing moves.
     const signals = document.getElementById('tab-signals')
-    if (!signals) return
+    if (!signals || !document.documentElement.dataset.ready) return
     links[1].hidden = signals.hidden
     const score = document.getElementById('n-signals')?.textContent ?? ''
     const label = score ? `OrgSignals ${score}` : 'OrgSignals'
     if (links[1].textContent !== label) links[1].textContent = label
+    localStorage.setItem('nav-signals', JSON.stringify({ label, hidden: signals.hidden }))
   }
   /** Act on #pr / #orgsignals / #settings, then clear it so the same link works again. */
   const route = () => {
     const target = location.hash.slice(1)
-    if (!target || location.pathname !== APP) return
+    // Before the dashboard has painted, the tabs do not yet show what was open last time.
+    if (!target || location.pathname !== APP || !document.documentElement.dataset.ready) return
     if (target !== 'settings') dialog?.close()
     if (target === 'orgsignals') click('tab-signals')
     if (target === 'pr' && selected() === 'signals') click('tab-toReview')
@@ -67,6 +79,10 @@ function start() {
   // Opened by the page itself too (first run, the Jenkins banner).
   if (dialog) new MutationObserver(mark).observe(dialog, { attributes: true, attributeFilter: ['open'] })
   addEventListener('hashchange', route)
+  new MutationObserver(() => {
+    route()
+    mark()
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ready'] })
   const tabs = document.querySelector('[role=tablist]')
   if (tabs) new MutationObserver(mark).observe(tabs, { subtree: true, attributes: true, childList: true, characterData: true })
   route()

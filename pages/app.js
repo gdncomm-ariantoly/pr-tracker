@@ -1,3 +1,4 @@
+import { placeJiraToken } from './jira-store.js'
 import { groupPRs, STALE_DAYS } from '../lib/group.js'
 import { renderComment } from './markdown.js'
 import { markRead, normaliseInbox, removeItem, unreadCount } from '../lib/inbox.js'
@@ -1450,6 +1451,7 @@ $('cc-connect').addEventListener('click', async () => {
 async function placeTokens(keychain, wasKeychain, tokens) {
   const names = /** @type {const} */ (['github', 'jenkins'])
   const out = { ...tokens }
+  if (keychain !== wasKeychain) await placeJiraToken(keychain)
   if (keychain) {
     for (const name of names) {
       if (!out[name] || out[name] === KEYCHAIN_REF) continue
@@ -1556,6 +1558,7 @@ async function init() {
   if (settings.token) input('token').placeholder = 'Token saved — paste a new one to replace it'
   showError(typeof lastError === 'string' ? lastError : null)
   paint()
+  document.documentElement.dataset.ready = 'true' // the menu waits for this before switching tabs
   if (!settings.token) {
     openSettings()
   } else if (!snapshot || Date.now() - Date.parse(snapshot.fetchedAt) > 60_000) {

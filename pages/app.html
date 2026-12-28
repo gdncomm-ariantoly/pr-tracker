@@ -125,12 +125,13 @@
       <div class="cc-setup">
         <span class="label">Jira</span>
         <span class="row wrap">
-          <input type="url" id="jira-url" spellcheck="false" placeholder="https://your-site.atlassian.net" />
+          <input type="text" id="jira-url" spellcheck="false" placeholder="https://your-site.atlassian.net" />
           <input type="email" id="jira-user" autocomplete="off" placeholder="Jira email" />
           <input type="password" id="jira-token" autocomplete="off" placeholder="Jira API token" />
           <button type="button" id="jira-save">Save Jira</button>
+          <button type="button" id="jira-clear">Remove</button>
         </span>
-        <small class="muted" id="jira-status" role="status">Used to list your tickets. Saved apart from the rest of this page.</small>
+        <small class="muted" id="jira-status" role="status">Used to list your tickets. Create the token at id.atlassian.com → Security → API tokens.</small>
       </div>
       <div class="row settings-foot">
         <button type="submit" class="primary">Save</button>

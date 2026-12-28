@@ -1,46 +1,22 @@
-/* Colour tokens shared by the dashboard (app.css) and the toolbar pop-up (popup.css). */
+/* Colour tokens shared by the dashboard (app.css) and the toolbar pop-up (popup.css). Black, always. */
 [hidden] { display: none !important; }
 
 :root {
-  color-scheme: light dark;
-  --bg: #f6f8fa;
-  --card: #ffffff;
-  --fg: #1f2328;
-  --muted: #656d76;
-  --line: #d0d7de;
-  --accent: #1f883d;
+  color-scheme: dark;
+  --bg: #0d1117;
+  --card: #161b22;
+  --fg: #e6edf3;
+  --muted: #8d96a0;
+  --line: #30363d;
+  --accent: #238636;
   --accent-fg: #ffffff;
-  --link: #0969da;
-  --ok-bg: #dafbe1; --ok-fg: #116329;
-  --warn-bg: #fff8c5; --warn-fg: #7d4e00;
-  --bad-bg: #ffebe9; --bad-fg: #a40e26;
-  --info-bg: #ddf4ff; --info-fg: #0550ae;
-  --gray-bg: #eaeef2; --gray-fg: #57606a;
-  --pink-bg: #ffeff7; --pink-fg: #99286e;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d;
-    --accent: #238636; --link: #4493f8;
-    --ok-bg: #12261e; --ok-fg: #56d364;
-    --warn-bg: #272115; --warn-fg: #e3b341;
-    --bad-bg: #2d1214; --bad-fg: #ff7b72;
-    --info-bg: #121d2f; --info-fg: #79c0ff;
-    --gray-bg: #21262d; --gray-fg: #9198a1;
-    --pink-bg: #2b1522; --pink-fg: #f778ba;
-  }
-}
-
-/* navy */
-:root {
-  --bg: #f4f6fa; --card: #ffffff; --fg: #172b4d; --muted: #5e6c84; --line: #dfe3ec;
-  --accent: #0a2a66; --accent-fg: #ffffff; --link: #1d4ed8; --navy: #001f4d;
-  --shadow: 0 1px 2px rgb(23 26 43 / .06), 0 4px 14px rgb(23 26 43 / .05);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1220; --card: #121b2e; --fg: #e6ebf5; --muted: #93a0ba; --line: #243049;
-    --accent: #2755a8; --link: #8fb4ff; --navy: #001a40;
-    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .25);
-  }
+  --link: #4493f8;
+  --navy: #010409;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .3);
+  --ok-bg: #12261e; --ok-fg: #56d364;
+  --warn-bg: #272115; --warn-fg: #e3b341;
+  --bad-bg: #2d1214; --bad-fg: #ff7b72;
+  --info-bg: #121d2f; --info-fg: #79c0ff;
+  --gray-bg: #21262d; --gray-fg: #9198a1;
+  --pink-bg: #2b1522; --pink-fg: #f778ba;
 }
